@@ -1,0 +1,3824 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NewsRadar" />
+  <title>NewsRadar • Notizie, Mappa &amp; Servizi Locali</title>
+
+  <!-- Leaflet per la Mappa Mondiale -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #090d12;
+      --bg-elevated: #111822;
+      --bg-card: #151e2b;
+      --bg-chip: #1b2636;
+      --border: #243247;
+      --text: #eef4fa;
+      --text-muted: #93a6bd;
+      --accent: #00ff88;
+      --accent-dim: rgba(0, 255, 136, 0.14);
+      --accent-border: rgba(0, 255, 136, 0.38);
+      --accent-text: #041a0f;
+      --cyan: #38bdf8;
+      --warn: #fbbf24;
+      --warn-dim: rgba(251, 191, 36, 0.14);
+      --danger: #ff5c72;
+      --danger-dim: rgba(255, 92, 114, 0.15);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      --radius: 16px;
+      --nav-h: 68px;
+      --header-h: 58px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f6fa;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-chip: #e8eef6;
+      --border: #d5e0ec;
+      --text: #0f172a;
+      --text-muted: #52657c;
+      --accent: #00a859;
+      --accent-dim: rgba(0, 168, 89, 0.12);
+      --accent-border: rgba(0, 168, 89, 0.36);
+      --accent-text: #ffffff;
+      --cyan: #0284c7;
+      --warn: #d97706;
+      --warn-dim: rgba(217, 119, 6, 0.12);
+      --danger: #e11d48;
+      --danger-dim: rgba(225, 29, 72, 0.12);
+      --shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow: hidden;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* Top Header */
+    .app-header {
+      height: calc(var(--header-h) + var(--safe-top));
+      padding: var(--safe-top) 14px 0;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 0 14px var(--accent-dim);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-text h1 span.accent {
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 17px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .spinning {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Main Content Views */
+    .views-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px calc(var(--nav-h) + var(--safe-bottom) + 24px);
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .view.map-view {
+      padding: 0 0 calc(var(--nav-h) + var(--safe-bottom));
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+
+    .view.map-view.active {
+      display: flex;
+    }
+
+    /* Search & Chips */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-box {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-box:focus {
+      border-color: var(--accent);
+    }
+
+    .input-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .chips-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 0 10px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .chips-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .chip.add-chip {
+      border-style: dashed;
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .chip .chip-del {
+      display: inline-grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.22);
+      font-size: 11px;
+      line-height: 1;
+      margin-left: 2px;
+    }
+
+    /* Status banner */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .dot.loading {
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* News Cards */
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .news-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+
+    .news-card:active {
+      border-color: var(--accent-border);
+    }
+
+    .news-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .source-tag {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .geo-tag {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .news-body {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .news-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .news-title {
+      margin: 0 0 5px;
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--text);
+    }
+
+    .news-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .news-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .news-thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+    }
+
+    .news-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      gap: 8px;
+    }
+
+    .card-action {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .card-action:hover, .card-action.saved {
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    /* Floating + Button */
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      font-size: 30px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 26px rgba(0, 255, 136, 0.34);
+      cursor: pointer;
+      z-index: 35;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .fab:active {
+      transform: scale(0.92);
+    }
+
+    .fab.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.8);
+    }
+
+    /* World Map View */
+    .map-toolbar {
+      padding: 10px 12px 6px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .map-toolbar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .map-container-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 260px;
+    }
+
+    #world-map {
+      width: 100%;
+      height: 100%;
+      background: #0b1118;
+      z-index: 1;
+    }
+
+    .map-drawer {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      max-height: 52%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .map-drawer.open {
+      display: flex;
+    }
+
+    .map-drawer-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+    }
+
+    .map-drawer-body {
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-news-item {
+      padding: 9px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      display: block;
+    }
+
+    .map-news-item strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 3px;
+    }
+
+    .map-news-item span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Custom Leaflet Markers */
+    .radar-pin {
+      background: var(--accent);
+      color: #041a0f;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 5px rgba(0, 255, 136, 0.25), 0 4px 12px rgba(0,0,0,0.45);
+    }
+
+    /* Local Services View */
+    .location-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .loc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .loc-title {
+      font-weight: 800;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .loc-current {
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .loc-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-secondary {
+      background: var(--bg-chip);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .radius-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .radius-pills {
+      display: flex;
+      gap: 5px;
+    }
+
+    .radius-pill {
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .radius-pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    /* Chained Local Service Modules */
+    .chain-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .chain-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .chain-header {
+      padding: 12px 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .chain-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chain-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .chain-title-wrap h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .chain-title-wrap small {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      display: block;
+    }
+
+    .chain-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .chain-badge.ok {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .chain-badge.warn {
+      background: var(--warn-dim);
+      color: var(--warn);
+    }
+
+    .chain-badge.danger {
+      background: var(--danger-dim);
+      color: var(--danger);
+    }
+
+    .chain-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chain-card.collapsed .chain-body {
+      display: none;
+    }
+
+    /* Alert boxes */
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .alert-box.severity-high {
+      border-color: rgba(255, 92, 114, 0.5);
+      background: var(--danger-dim);
+    }
+
+    .alert-box.severity-med {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: var(--warn-dim);
+    }
+
+    .alert-box.severity-ok {
+      border-color: var(--accent-border);
+      background: var(--accent-dim);
+    }
+
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .weather-stat {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .weather-stat strong {
+      display: block;
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    .weather-stat span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Fuel / POI / Building Items */
+    .item-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .item-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    .fuel-price-badge {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .fuel-price {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .fuel-mode {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .poi-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 11px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+    }
+
+    .dist-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .inline-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding: 6px 10px calc(6px + var(--safe-bottom));
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-radius: 14px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    /* Modals / Bottom Sheets */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 86dvh;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--accent-border);
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px calc(18px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border);
+      margin: 0 auto 2px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .source-row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .source-row-info strong {
+      display: block;
+      font-size: 13.5px;
+    }
+
+    .source-row-info small {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .empty-state .big {
+      font-size: 32px;
+      margin-bottom: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(var(--header-h) + var(--safe-top) + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .divider-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 4px 0 2px;
+    }
+
+    .geo-suggestions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .geo-sug-btn {
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .geo-sug-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Splash Screen */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 50% 40%, #122030 0%, #090d12 72%);
+      color: #eef4fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 28px;
+      cursor: pointer;
+      transition: opacity 0.55s ease, transform 0.55s ease, visibility 0.55s ease;
+    }
+
+    #splash-screen.hide {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-emblem {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      display: grid;
+      place-items: center;
+      animation: splashFloat 2.6s ease-in-out infinite;
+    }
+
+    .splash-emblem::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 255, 136, 0.22) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 72%);
+      filter: blur(8px);
+      animation: splashGlow 2.2s ease-in-out infinite;
+    }
+
+    .splash-svg {
+      width: 150px;
+      height: 150px;
+      position: relative;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .splash-orbit {
+      transform-origin: 75px 75px;
+      animation: spin 10s linear infinite;
+    }
+
+    .splash-title-group {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: splashFadeUp 0.7s ease-out both;
+    }
+
+    .splash-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #eef4fa;
+      line-height: 1.1;
+    }
+
+    .splash-title .accent {
+      color: #00ff88;
+      text-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+    }
+
+    .splash-by {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #38bdf8;
+    }
+
+    .splash-loader {
+      width: 160px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .splash-loader-bar {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #00ff88);
+      animation: splashLoad 1.8s ease-in-out forwards;
+    }
+
+    .splash-hint {
+      font-size: 11.5px;
+      color: rgba(147, 166, 189, 0.75);
+      margin-top: 4px;
+    }
+
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes splashGlow {
+      0%, 100% { opacity: 0.7; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+
+    @keyframes splashFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes splashLoad {
+      from { width: 12%; }
+      to { width: 100%; }
+    }
+
+    /* Dark-mode CSS filter only when fallback OSM raster tiles are active */
+    #world-map.dark-filter .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+    }
+
+    [data-theme="dark"] .leaflet-control-zoom a {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    [data-theme="dark"] .leaflet-control-attribution {
+      background: rgba(9, 13, 18, 0.78);
+      color: var(--text-muted);
+    }
+
+    [data-theme="dark"] .leaflet-control-attribution a {
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <!-- SPLASH SCREEN -->
+  <div id="splash-screen" role="dialog" aria-label="News radar by Gidi">
+    <div class="splash-emblem">
+      <svg class="splash-svg" viewBox="0 0 150 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="globeGrad" cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+            <stop offset="55%" stop-color="#0e4f78" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#071e33" stop-opacity="0.98" />
+          </radialGradient>
+          <linearGradient id="paperGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8fbff" />
+            <stop offset="100%" stop-color="#dbe7f3" />
+          </linearGradient>
+          <linearGradient id="radarArc" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00ff88" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="#00ff88" stop-opacity="0" />
+          </linearGradient>
+          <filter id="paperShadow" x="-15%" y="-15%" width="135%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#02060c" flood-opacity="0.65" />
+          </filter>
+        </defs>
+
+        <!-- Anello radar rotante attorno al mondo -->
+        <g class="splash-orbit">
+          <circle cx="75" cy="75" r="66" stroke="url(#radarArc)" stroke-width="2.5" stroke-dasharray="105 310" stroke-linecap="round" />
+          <circle cx="141" cy="75" r="3.5" fill="#00ff88" />
+        </g>
+
+        <!-- Mondo sullo sfondo -->
+        <circle cx="75" cy="75" r="56" fill="url(#globeGrad)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" />
+        <!-- Continenti stilizzati -->
+        <path d="M40 48 C47 41, 59 42, 63 50 C66 56, 58 63, 52 66 C46 69, 39 64, 37 57 C36 53, 37 50, 40 48 Z" fill="#00ff88" fill-opacity="0.28" />
+        <path d="M84 35 C95 36, 108 44, 113 56 C116 64, 109 73, 100 72 C92 71, 86 64, 83 56 C80 48, 79 35, 84 35 Z" fill="#00ff88" fill-opacity="0.28" />
+        <path d="M90 82 C99 80, 111 86, 113 96 C114 104, 104 114, 94 111 C86 108, 84 96, 86 89 C87 85, 88 83, 90 82 Z" fill="#00ff88" fill-opacity="0.24" />
+        <path d="M45 84 C52 82, 59 88, 60 97 C61 106, 54 115, 47 112 C41 109, 39 98, 41 90 C42 87, 43 85, 45 84 Z" fill="#00ff88" fill-opacity="0.24" />
+        <!-- Meridiani e paralleli del globo -->
+        <ellipse cx="75" cy="75" rx="28" ry="56" stroke="#7dd3fc" stroke-opacity="0.34" stroke-width="1.3" />
+        <line x1="75" y1="19" x2="75" y2="131" stroke="#7dd3fc" stroke-opacity="0.32" stroke-width="1.2" />
+        <line x1="19" y1="75" x2="131" y2="75" stroke="#7dd3fc" stroke-opacity="0.34" stroke-width="1.2" />
+        <path d="M27 50 Q75 62 123 50" stroke="#7dd3fc" stroke-opacity="0.3" stroke-width="1.2" fill="none" />
+        <path d="M27 100 Q75 88 123 100" stroke="#7dd3fc" stroke-opacity="0.3" stroke-width="1.2" fill="none" />
+
+        <!-- Icona Giornale in primo piano -->
+        <g filter="url(#paperShadow)">
+          <!-- Pagina piegata laterale del giornale -->
+          <path d="M99 48 H108 C111.5 48 114 50.5 114 54 V103 C114 108 110 112 105 112 H99 V48 Z" fill="#b7cade" stroke="#1b2c40" stroke-width="2" />
+          <!-- Corpo principale del giornale -->
+          <rect x="38" y="40" width="66" height="72" rx="7" fill="url(#paperGrad)" stroke="#1b2c40" stroke-width="2.2" />
+          <!-- Testata del giornale -->
+          <rect x="46" y="48" width="50" height="10" rx="2.5" fill="#0f172a" />
+          <rect x="50" y="51.5" width="28" height="3" rx="1.5" fill="#00ff88" />
+          <circle cx="89" cy="53" r="2.2" fill="#38bdf8" />
+          <!-- Box foto articolo -->
+          <rect x="46" y="64" width="22" height="20" rx="3" fill="#0ea5e9" fill-opacity="0.22" stroke="#0284c7" stroke-width="1.5" />
+          <path d="M49 80 L55 73 L60 77 L63 74 L66 80 Z" fill="#0284c7" fill-opacity="0.7" />
+          <circle cx="52.5" cy="69.5" r="2" fill="#00a859" />
+          <!-- Righe testo accanto alla foto -->
+          <rect x="73" y="65" width="23" height="3.5" rx="1.5" fill="#334155" />
+          <rect x="73" y="72" width="20" height="3" rx="1.5" fill="#64748b" />
+          <rect x="73" y="78.5" width="22" height="3" rx="1.5" fill="#64748b" />
+          <!-- Righe testo inferiori -->
+          <rect x="46" y="90" width="50" height="3.2" rx="1.5" fill="#475569" />
+          <rect x="46" y="97" width="44" height="3.2" rx="1.5" fill="#64748b" />
+          <rect x="46" y="103.5" width="32" height="3" rx="1.5" fill="#94a3b8" />
+        </g>
+      </svg>
+    </div>
+    <div class="splash-title-group">
+      <h1 class="splash-title">News <span class="accent">radar</span></h1>
+      <div class="splash-by">by Gidi</div>
+      <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+      <div class="splash-hint">Notizie • Mappa Mondiale • Servizi Locali</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">NR</div>
+        <div class="brand-text">
+          <h1>News<span class="accent">Radar</span></h1>
+          <div class="brand-sub" id="header-subtitle">Notizie • Mappa • Servizi Locali</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-refresh" title="Aggiorna">↻</button>
+        <button class="icon-btn" id="btn-theme" title="Cambia tema">☀️</button>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWS -->
+    <main class="views-container">
+      <!-- ==================== VIEW 1: NOTIZIE ==================== -->
+      <section class="view active" id="view-news">
+        <div class="search-row">
+          <input type="search" id="news-search" class="input-box" placeholder="Cerca tra le notizie o fonti..." />
+        </div>
+
+        <!-- Argomenti personalizzabili -->
+        <div class="chips-scroll" id="topic-chips"></div>
+
+        <div class="status-bar">
+          <span class="status-pill">
+            <span class="dot" id="news-dot"></span>
+            <span id="news-status">Pronto</span>
+          </span>
+          <span id="news-count">0 articoli</span>
+        </div>
+
+        <div class="news-list" id="news-list"></div>
+      </section>
+
+      <!-- ==================== VIEW 2: MAPPA MONDIALE ==================== -->
+      <section class="view map-view" id="view-map">
+        <div class="map-toolbar">
+          <div class="map-toolbar-top">
+            <span id="map-status">🌍 Caricamento notizie geolocalizzate...</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" id="btn-map-style" title="Cambia stile mappa">🗺️ Stile</button>
+              <button class="btn btn-secondary btn-sm" id="btn-map-italy">🇮🇹 Italia</button>
+              <button class="btn btn-secondary btn-sm" id="btn-map-world">🌍 Mondo</button>
+            </div>
+          </div>
+          <div class="chips-scroll" id="map-filter-chips" style="padding-bottom:2px;">
+            <button class="chip active" data-region="all">Tutte</button>
+            <button class="chip" data-region="italia">Italia</button>
+            <button class="chip" data-region="europa">Europa</button>
+            <button class="chip" data-region="mondo">Resto del Mondo</button>
+          </div>
+        </div>
+        <div class="map-container-wrap">
+          <div id="world-map"></div>
+          <div class="map-drawer" id="map-drawer">
+            <div class="map-drawer-head">
+              <strong id="map-drawer-title">Località</strong>
+              <button class="icon-btn" style="width:30px;height:30px;font-size:14px;" id="btn-close-drawer">✕</button>
+            </div>
+            <div class="map-drawer-body" id="map-drawer-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: LOCALE (SERVIZI A CATENA) ==================== -->
+      <section class="view" id="view-local">
+        <!-- Pannello Posizione Condiviso -->
+        <div class="location-panel">
+          <div class="loc-head">
+            <div class="loc-title">📍 Posizione per Servizi Locali</div>
+            <button class="btn btn-primary btn-sm" id="btn-gps">🎯 Autolocalizza</button>
+          </div>
+          <div class="loc-current" id="loc-current-label">
+            Nessuna località impostata — usa GPS o scrivi un comune
+          </div>
+          <div class="loc-controls">
+            <input type="text" id="loc-manual-input" class="input-box" placeholder="Es. Bologna, Milano, Via Roma Firenze..." />
+            <button class="btn btn-secondary" id="btn-loc-search">Cerca</button>
+          </div>
+          <div class="geo-suggestions" id="geo-suggestions"></div>
+          <div class="radius-row">
+            <span>Raggio di ricerca:</span>
+            <div class="radius-pills" id="radius-pills">
+              <button class="radius-pill" data-km="10">10 km</button>
+              <button class="radius-pill active" data-km="20">20 km</button>
+              <button class="radius-pill" data-km="30">30 km</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jump Chips rapidi per la catena -->
+        <div class="chips-scroll" id="local-jump-chips">
+          <button class="chip active" data-target="chain-alerts">⚠️ 1. Allerte</button>
+          <button class="chip" data-target="chain-fuel">⛽ 2. Carburante</button>
+          <button class="chip" data-target="chain-poi">🏛️ 3. Luoghi di interesse</button>
+          <button class="chip" data-target="chain-buildings">🏥 4. Edifici utili</button>
+        </div>
+
+        <!-- SERVIZI A CATENA -->
+        <div class="chain-container">
+          <!-- 1. ALLERTE LOCALI -->
+          <div class="chain-card" id="chain-alerts">
+            <div class="chain-header" data-toggle="chain-alerts">
+              <div class="chain-step">
+                <div class="chain-num">1</div>
+                <div class="chain-title-wrap">
+                  <h3>⚠️ Allerte Locali</h3>
+                  <small>Meteo, qualità aria, sismi INGV e bollettini</small>
+                </div>
+              </div>
+              <span class="chain-badge" id="badge-alerts">In attesa</span>
+            </div>
+            <div class="chain-body" id="body-alerts">
+              <div class="empty-state">Imposta la tua posizione per verificare allerte meteo, terremoti INGV e criticità locali.</div>
+            </div>
+          </div>
+
+          <!-- 2. PREZZI CARBURANTE PIÙ BASSI (20 KM) -->
+          <div class="chain-card" id="chain-fuel">
+            <div class="chain-header" data-toggle="chain-fuel">
+              <div class="chain-step">
+                <div class="chain-num">2</div>
+                <div class="chain-title-wrap">
+                  <h3>⛽ Carburante più Basso</h3>
+                  <small id="fuel-subtitle">Prezzi migliori nel raggio di 20 km (MIMIT)</small>
+                </div>
+              </div>
+              <span class="chain-badge" id="badge-fuel">In attesa</span>
+            </div>
+            <div class="chain-body">
+              <div class="chips-scroll" id="fuel-type-chips" style="padding-bottom:4px;">
+                <button class="chip active" data-fuel="Benzina">Benzina</button>
+                <button class="chip" data-fuel="Gasolio">Gasolio</button>
+                <button class="chip" data-fuel="GPL">GPL</button>
+                <button class="chip" data-fuel="Metano">Metano</button>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text-muted);">
+                  <input type="checkbox" id="fuel-only-self" /> Solo Self-Service
+                </label>
+                <button class="btn btn-secondary btn-sm" id="btn-reload-fuel">Aggiorna prezzi</button>
+              </div>
+              <div id="body-fuel">
+                <div class="empty-state">Imposta la posizione per trovare i distributori più economici entro 20 km.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. LUOGHI DI INTERESSE (20 KM) -->
+          <div class="chain-card" id="chain-poi">
+            <div class="chain-header" data-toggle="chain-poi">
+              <div class="chain-step">
+                <div class="chain-num">3</div>
+                <div class="chain-title-wrap">
+                  <h3>🏛️ Luoghi di Interesse</h3>
+                  <small id="poi-subtitle">Attrazioni, musei e monumenti nel raggio di 20 km</small>
+                </div>
+              </div>
+              <span class="chain-badge" id="badge-poi">In attesa</span>
+            </div>
+            <div class="chain-body">
+              <div class="chips-scroll" id="poi-filter-chips" style="padding-bottom:4px;">
+                <button class="chip active" data-poi="all">Tutti</button>
+                <button class="chip" data-poi="wiki">📖 Wikipedia</button>
+                <button class="chip" data-poi="culture">🖼️ Musei &amp; Arte</button>
+                <button class="chip" data-poi="historic">🏰 Storici</button>
+                <button class="chip" data-poi="nature">🌿 Natura &amp; Panorami</button>
+              </div>
+              <div id="body-poi">
+                <div class="empty-state">Imposta la posizione per scoprire luoghi di interesse entro 20 km.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. EDIFICI UTILI NELLE VICINANZE -->
+          <div class="chain-card" id="chain-buildings">
+            <div class="chain-header" data-toggle="chain-buildings">
+              <div class="chain-step">
+                <div class="chain-num">4</div>
+                <div class="chain-title-wrap">
+                  <h3>🏥 Edifici Utili Vicini</h3>
+                  <small>Ospedali, farmacie, forze dell'ordine, poste, banche...</small>
+                </div>
+              </div>
+              <span class="chain-badge" id="badge-buildings">In attesa</span>
+            </div>
+            <div class="chain-body">
+              <div class="chips-scroll" id="building-filter-chips" style="padding-bottom:4px;">
+                <button class="chip active" data-cat="all">Tutti</button>
+                <button class="chip" data-cat="health">🏥 Ospedali</button>
+                <button class="chip" data-cat="pharmacy">💊 Farmacie</button>
+                <button class="chip" data-cat="emergency">🚓 Emergenze</button>
+                <button class="chip" data-cat="public">📮 Poste &amp; Comune</button>
+                <button class="chip" data-cat="bank">🏧 Banche/ATM</button>
+                <button class="chip" data-cat="transport">🚉 Trasporti</button>
+                <button class="chip" data-cat="shop">🛒 Supermercati</button>
+                <button class="chip" data-cat="ev">⚡ Ricarica EV</button>
+              </div>
+              <div id="body-buildings">
+                <div class="empty-state">Imposta la posizione per trovare edifici e servizi essenziali vicini a te.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FLOATING + BUTTON (Aggiungi Siti) -->
+    <button class="fab" id="btn-fab-add" title="Aggiungi sito o feed RSS">+</button>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="news">
+        <span class="nav-icon">📰</span>
+        <span>Notizie</span>
+      </button>
+      <button class="nav-btn" data-view="map">
+        <span class="nav-icon">🌍</span>
+        <span>Mappa</span>
+      </button>
+      <button class="nav-btn" data-view="local">
+        <span class="nav-icon">📍</span>
+        <span>Locale</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: AGGIUNGI SITO / GESTISCI FONTI (+) -->
+  <div class="modal-backdrop" id="modal-sources">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>➕ Aggiungi Sito o Feed RSS</h2>
+        <button class="icon-btn" style="width:32px;height:32px;font-size:14px;" data-close="modal-sources">✕</button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input type="text" id="add-source-name" class="input-box" placeholder="Nome della fonte (es. HDblog, Il Fatto...)" />
+        <input type="url" id="add-source-url" class="input-box" placeholder="Sito web (es. hdblog.it) oppure URL feed RSS" />
+        <small style="color:var(--text-muted); font-size:12px;">
+          💡 Puoi inserire sia un link RSS diretto sia un semplice dominio (es. <strong>repubblica.it</strong>): NewsRadar cercherà automaticamente le notizie da quel sito.
+        </small>
+        <button class="btn btn-primary" id="btn-save-source">Aggiungi Fonte</button>
+      </div>
+
+      <div class="divider-label">Fonti Consigliate (1 tap)</div>
+      <div class="chips-scroll" id="suggested-sources-chips"></div>
+
+      <div class="divider-label">Le tue fonti attive (<span id="sources-count">0</span>)</div>
+      <div id="active-sources-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGGIUNGI ARGOMENTO PERSONALIZZATO -->
+  <div class="modal-backdrop" id="modal-topic">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2>🏷️ Nuovo Argomento Filtro</h2>
+        <button class="icon-btn" style="width:32px;height:32px;font-size:14px;" data-close="modal-topic">✕</button>
+      </div>
+      <p style="margin:0; font-size:13px; color:var(--text-muted);">
+        Inserisci una parola chiave o un tema (es. <em>Intelligenza Artificiale</em>, <em>Spazio</em>, <em>Basket</em>, <em>Motori</em>). L'app filtrerà gli articoli e cercherà notizie dedicate in rete.
+      </p>
+      <input type="text" id="new-topic-input" class="input-box" placeholder="Scrivi l'argomento..." />
+      <button class="btn btn-primary" id="btn-save-topic">Crea Filtro Argomento</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================================
+         1. CONFIGURAZIONE, STATO E STORAGE
+      ======================================================================= */
+      const STORAGE_KEYS = {
+        SOURCES: 'nr_sources_v1',
+        TOPICS: 'nr_topics_v1',
+        BOOKMARKS: 'nr_bookmarks_v1',
+        CACHE_NEWS: 'nr_cache_news_v1',
+        LOCATION: 'nr_location_v1',
+        THEME: 'nr_theme_v1',
+        RADIUS: 'nr_radius_v1'
+      };
+
+      const DEFAULT_SOURCES = [
+        { id: 'ansa-cronaca', name: 'ANSA Cronaca', url: 'https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml', enabled: true },
+        { id: 'ansa-mondo', name: 'ANSA Mondo', url: 'https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml', enabled: true },
+        { id: 'ansa-tech', name: 'ANSA Tech', url: 'https://www.ansa.it/sito/notizie/tecnologia/tecnologia_rss.xml', enabled: true },
+        { id: 'ilpost', name: 'Il Post', url: 'https://www.ilpost.it/feed/', enabled: true },
+        { id: 'euronews-it', name: 'Euronews IT', url: 'https://it.euronews.com/rss', enabled: true },
+        { id: 'bbc-world', name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', enabled: true }
+      ];
+
+      const SUGGESTED_SOURCES = [
+        { name: 'La Repubblica', url: 'https://www.repubblica.it/rss/homepage/rss2.0.xml' },
+        { name: 'Corriere della Sera', url: 'https://xml2.corriereobjects.it/rss/homepage.xml' },
+        { name: 'Il Sole 24 Ore', url: 'https://www.ilsole24ore.com/rss/italia.xml' },
+        { name: 'Sky TG24', url: 'https://tg24.sky.it/rss/tg24_mondo.xml' },
+        { name: 'Wired Italia', url: 'https://www.wired.it/feed/rss' },
+        { name: 'Focus Scienza', url: 'https://www.focus.it/rss' },
+        { name: 'Gazzetta Sport', url: 'https://www.gazzetta.it/rss/home.xml' },
+        { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
+        { name: 'Hacker News', url: 'https://hnrss.org/frontpage' }
+      ];
+
+      const DEFAULT_TOPICS = [
+        { id: 'tecnologia', label: 'Tecnologia', keywords: ['tecnologia', 'tech', 'smartphone', 'software', 'apple', 'google', 'microsoft', 'cyber', 'app', 'digital'], custom: false },
+        { id: 'ai', label: 'AI', keywords: ['intelligenza artificiale', 'ai ', ' ai', 'openai', 'gemini', 'chatgpt', 'robot', 'algoritm'], custom: false },
+        { id: 'economia', label: 'Economia', keywords: ['economia', 'borsa', 'inflazione', 'banche', 'lavoro', 'pil', 'tasse', 'mercati', 'euro', 'finanza', 'prezzi'], custom: false },
+        { id: 'scienza', label: 'Scienza', keywords: ['scienza', 'spazio', 'nasa', 'esa', 'clima', 'ricerca', 'salute', 'medicina', 'studio', 'pianeta'], custom: false },
+        { id: 'esteri', label: 'Esteri', keywords: ['mondo', 'guerra', 'usa', 'europa', 'ue', 'onu', 'ucraina', 'gaza', 'cina', 'russia', 'trump', 'esteri'], custom: false },
+        { id: 'sport', label: 'Sport', keywords: ['sport', 'calcio', 'serie a', 'tennis', 'sinner', 'formula 1', 'ferrari', 'basket', 'nba', 'motogp', 'olimpiadi'], custom: false }
+      ];
+
+      // Gazetteer per geolocalizzazione automatica notizie sulla Mappa Mondiale
+      const GAZETTEER = [
+        // Italia (città principali e regioni)
+        { name: 'Roma', lat: 41.9028, lon: 12.4964, region: 'italia', keys: ['roma', 'campidoglio', 'vaticano', 'papa', 'quirinale', 'lazio'] },
+        { name: 'Milano', lat: 45.4642, lon: 9.1900, region: 'italia', keys: ['milano', 'piazza affari', 'lombardia', 'san siro', 'malpensa'] },
+        { name: 'Napoli', lat: 40.8518, lon: 14.2681, region: 'italia', keys: ['napoli', 'campania', 'vesuvio', 'campi flegrei'] },
+        { name: 'Torino', lat: 45.0703, lon: 7.6869, region: 'italia', keys: ['torino', 'piemonte'] },
+        { name: 'Firenze', lat: 43.7696, lon: 11.2558, region: 'italia', keys: ['firenze', 'toscana'] },
+        { name: 'Bologna', lat: 44.4949, lon: 11.3426, region: 'italia', keys: ['bologna', 'emilia-romagna', 'emilia romagna'] },
+        { name: 'Venezia', lat: 45.4408, lon: 12.3155, region: 'italia', keys: ['venezia', 'veneto', 'verona', 'padova'] },
+        { name: 'Genova', lat: 44.4056, lon: 8.9463, region: 'italia', keys: ['genova', 'liguria'] },
+        { name: 'Palermo', lat: 38.1157, lon: 13.3615, region: 'italia', keys: ['palermo', 'sicilia', 'catania', 'etna', 'messina'] },
+        { name: 'Bari', lat: 41.1171, lon: 16.8719, region: 'italia', keys: ['bari', 'puglia', 'lecce', 'taranto'] },
+        { name: 'Cagliari', lat: 39.2238, lon: 9.1217, region: 'italia', keys: ['cagliari', 'sardegna'] },
+        { name: 'Trieste', lat: 45.6495, lon: 13.7768, region: 'italia', keys: ['trieste', 'friuli'] },
+        { name: 'Trento / Bolzano', lat: 46.0748, lon: 11.1217, region: 'italia', keys: ['trento', 'bolzano', 'trentino', 'alto adige', 'cortina'] },
+        { name: 'Perugia / Ancona', lat: 43.1107, lon: 12.3908, region: 'italia', keys: ['perugia', 'umbria', 'ancona', 'marche', 'abruzzo', 'pescara'] },
+        { name: 'Reggio Calabria', lat: 38.1113, lon: 15.6476, region: 'italia', keys: ['calabria', 'catanzaro', 'reggio calabria', 'basilicata'] },
+        { name: 'Italia', lat: 42.50, lon: 12.50, region: 'italia', keys: ['italia', 'italiano', 'italiana', 'italiani', 'governo meloni', 'palazzo chigi', 'montecitorio', 'senato', 'istat'] },
+
+        // Europa
+        { name: 'Bruxelles / UE', lat: 50.8503, lon: 4.3517, region: 'europa', keys: ['bruxelles', 'belgio', 'unione europea', 'commissione europea', 'parlamento europeo', 'bce', 'nato'] },
+        { name: 'Parigi / Francia', lat: 48.8566, lon: 2.3522, region: 'europa', keys: ['parigi', 'francia', 'francese', 'macron', 'eliseo', 'marsiglia', 'lione'] },
+        { name: 'Berlino / Germania', lat: 52.5200, lon: 13.4050, region: 'europa', keys: ['berlino', 'germania', 'tedesco', 'tedesca', 'francoforte', 'monaco di baviera'] },
+        { name: 'Londra / Regno Unito', lat: 51.5074, lon: -0.1278, region: 'europa', keys: ['londra', 'london', 'regno unito', 'uk', 'britannico', 'gran bretagna', 'inghilterra', 'scozia', 'downing street'] },
+        { name: 'Madrid / Spagna', lat: 40.4168, lon: -3.7038, region: 'europa', keys: ['madrid', 'spagna', 'spagnolo', 'barcellona', 'valencia'] },
+        { name: 'Lisbona / Portogallo', lat: 38.7223, lon: -9.1393, region: 'europa', keys: ['lisbona', 'portogallo'] },
+        { name: 'Amsterdam / Paesi Bassi', lat: 52.3676, lon: 4.9041, region: 'europa', keys: ['amsterdam', 'olanda', 'paesi bassi', 'l\'aja'] },
+        { name: 'Zurigo / Svizzera', lat: 47.3769, lon: 8.5417, region: 'europa', keys: ['svizzera', 'zurigo', 'ginevra', 'berna', 'lugano'] },
+        { name: 'Vienna / Austria', lat: 48.2082, lon: 16.3738, region: 'europa', keys: ['vienna', 'austria'] },
+        { name: 'Varsavia / Polonia', lat: 52.2297, lon: 21.0122, region: 'europa', keys: ['varsavia', 'polonia'] },
+        { name: 'Budapest / Ungheria', lat: 47.4979, lon: 19.0402, region: 'europa', keys: ['budapest', 'ungheria', 'orban'] },
+        { name: 'Atene / Grecia', lat: 37.9838, lon: 23.7275, region: 'europa', keys: ['atene', 'grecia'] },
+        { name: 'Stoccolma / Svezia', lat: 59.3293, lon: 18.0686, region: 'europa', keys: ['stoccolma', 'svezia', 'norvegia', 'oslo', 'finlandia', 'helsinki', 'danimarca', 'copenaghen'] },
+        { name: 'Dublino / Irlanda', lat: 53.3498, lon: -6.2603, region: 'europa', keys: ['dublino', 'irlanda'] },
+        { name: 'Kiev / Ucraina', lat: 50.4501, lon: 30.5234, region: 'europa', keys: ['kiev', 'kyiv', 'ucraina', 'ukraine', 'zelensky', 'donbass', 'crimea', 'odessa', 'kharkiv'] },
+        { name: 'Mosca / Russia', lat: 55.7558, lon: 37.6173, region: 'europa', keys: ['mosca', 'moscow', 'russia', 'russo', 'russa', 'putin', 'cremlino', 'kremlin'] },
+        { name: 'Istanbul / Turchia', lat: 41.0082, lon: 28.9784, region: 'europa', keys: ['istanbul', 'ankara', 'turchia', 'turkey', 'erdogan'] },
+        { name: 'Belgrado / Balcani', lat: 44.7866, lon: 20.4489, region: 'europa', keys: ['serbia', 'belgrado', 'croazia', 'albania', 'tirana', 'kosovo', 'bosnia', 'romania', 'bucarest', 'bulgaria'] },
+
+        // Americhe
+        { name: 'Washington / USA', lat: 38.9072, lon: -77.0369, region: 'mondo', keys: ['washington', 'casa bianca', 'white house', 'pentagono', 'stati uniti', 'usa', 'u.s.', 'america', 'americano', 'trump', 'biden', 'fed'] },
+        { name: 'New York', lat: 40.7128, lon: -74.0060, region: 'mondo', keys: ['new york', 'wall street', 'manhattan', 'onu', 'united nations'] },
+        { name: 'California / Silicon Valley', lat: 37.3875, lon: -122.0575, region: 'mondo', keys: ['california', 'los angeles', 'san francisco', 'silicon valley', 'hollywood', 'texas', 'florida', 'miami'] },
+        { name: 'Ottawa / Canada', lat: 45.4215, lon: -75.6972, region: 'mondo', keys: ['canada', 'toronto', 'ottawa', 'montreal', 'vancouver'] },
+        { name: 'Città del Messico', lat: 19.4326, lon: -99.1332, region: 'mondo', keys: ['messico', 'mexico'] },
+        { name: 'Brasilia / Brasile', lat: -15.7975, lon: -47.8919, region: 'mondo', keys: ['brasile', 'brazil', 'rio de janeiro', 'san paolo', 'amazzonia', 'lula'] },
+        { name: 'Buenos Aires / Argentina', lat: -34.6037, lon: -58.3816, region: 'mondo', keys: ['argentina', 'buenos aires', 'milei'] },
+        { name: 'Caracas / Sud America', lat: 10.4806, lon: -66.9036, region: 'mondo', keys: ['venezuela', 'caracas', 'colombia', 'bogota', 'cile', 'peru', 'cuba', 'ecuador'] },
+
+        // Medio Oriente & Africa
+        { name: 'Gerusalemme / Israele', lat: 31.7683, lon: 35.2137, region: 'mondo', keys: ['israele', 'israel', 'gerusalemme', 'tel aviv', 'netanyahu'] },
+        { name: 'Gaza / Palestina', lat: 31.5017, lon: 34.4668, region: 'mondo', keys: ['gaza', 'palestina', 'cisgiordania', 'hamas', 'rafah'] },
+        { name: 'Beirut / Libano', lat: 33.8938, lon: 35.5018, region: 'mondo', keys: ['libano', 'beirut', 'hezbollah', 'siria', 'damasco'] },
+        { name: 'Teheran / Iran', lat: 35.6892, lon: 51.3890, region: 'mondo', keys: ['iran', 'teheran', 'tehran'] },
+        { name: 'Riad / Golfo', lat: 24.7136, lon: 46.6753, region: 'mondo', keys: ['arabia saudita', 'riad', 'dubai', 'emirati', 'qatar', 'doha', 'yemen', 'iraq', 'baghdad', 'mar rosso'] },
+        { name: 'Il Cairo / Egitto', lat: 30.0444, lon: 31.2357, region: 'mondo', keys: ['egitto', 'egypt', 'cairo', 'suez'] },
+        { name: 'Tunisi / Nord Africa', lat: 36.8065, lon: 10.1815, region: 'mondo', keys: ['tunisia', 'libia', 'tripoli', 'marocco', 'algeria'] },
+        { name: 'Nairobi / Africa Orientale', lat: -1.2921, lon: 36.8219, region: 'mondo', keys: ['kenya', 'nairobi', 'etiopia', 'somalia', 'sudan', 'khartoum'] },
+        { name: 'Lagos / Africa Occidentale', lat: 6.5244, lon: 3.3792, region: 'mondo', keys: ['nigeria', 'lagos', 'ghana', 'senegal', 'congo', 'mali', 'niger'] },
+        { name: 'Johannesburg / Sudafrica', lat: -26.2041, lon: 28.0473, region: 'mondo', keys: ['sudafrica', 'south africa', 'johannesburg', 'città del capo'] },
+
+        // Asia & Oceania
+        { name: 'Pechino / Cina', lat: 39.9042, lon: 116.4074, region: 'mondo', keys: ['cina', 'china', 'pechino', 'beijing', 'shanghai', 'hong kong', 'xi jinping', 'cinese'] },
+        { name: 'Taipei / Taiwan', lat: 25.0330, lon: 121.5654, region: 'mondo', keys: ['taiwan', 'taipei'] },
+        { name: 'Tokyo / Giappone', lat: 35.6762, lon: 139.6503, region: 'mondo', keys: ['tokyo', 'giappone', 'japan', 'giapponese', 'osaka'] },
+        { name: 'Seul / Corea', lat: 37.5665, lon: 126.9780, region: 'mondo', keys: ['corea', 'korea', 'seul', 'seoul', 'pyongyang', 'kim jong'] },
+        { name: 'Nuova Delhi / India', lat: 28.6139, lon: 77.2090, region: 'mondo', keys: ['india', 'nuova delhi', 'delhi', 'mumbai', 'bangalore', 'modi', 'pakistan', 'bangladesh'] },
+        { name: 'Bangkok / Sud-Est Asiatico', lat: 13.7563, lon: 100.5018, region: 'mondo', keys: ['thailandia', 'bangkok', 'vietnam', 'indonesia', 'giacarta', 'filippine', 'manila', 'singapore', 'malesia', 'myanmar'] },
+        { name: 'Sydney / Australia', lat: -33.8688, lon: 151.2093, region: 'mondo', keys: ['australia', 'sydney', 'melbourne', 'canberra', 'nuova zelanda'] }
+      ];
+
+      // Stato runtime
+      const state = {
+        activeView: 'news',
+        sources: loadJSON(STORAGE_KEYS.SOURCES, DEFAULT_SOURCES),
+        topics: loadJSON(STORAGE_KEYS.TOPICS, DEFAULT_TOPICS),
+        bookmarks: loadJSON(STORAGE_KEYS.BOOKMARKS, []),
+        articles: loadJSON(STORAGE_KEYS.CACHE_NEWS, []),
+        activeTopic: 'all',
+        searchQuery: '',
+        mapRegion: 'all',
+        mapInstance: null,
+        mapTileGroup: null,
+        mapProviderIdx: 0,
+        mapMarkersLayer: null,
+        location: loadJSON(STORAGE_KEYS.LOCATION, null),
+        radiusKm: loadJSON(STORAGE_KEYS.RADIUS, 20),
+        selectedFuel: 'Benzina',
+        fuelOnlySelf: false,
+        fuelCache: null,       // MIMIT CSV parsed cache in memory
+        fuelHasPrices: false,  // true se i dati locali hanno prezzi MIMIT
+        fuelStationsLocal: [], // Filtered stations in radius
+        pois: [],
+        poiFilter: 'all',
+        buildings: [],
+        buildingFilter: 'all',
+        isLoadingNews: false
+      };
+
+      /* =======================================================================
+         2. UTILITY
+      ======================================================================= */
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      function escHTML(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function stripHTML(html) {
+        if (!html) return '';
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function timeAgo(dateVal) {
+        const ts = typeof dateVal === 'number' ? dateVal : Date.parse(dateVal);
+        if (!ts || Number.isNaN(ts)) return 'Recente';
+        const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (diffSec < 60) return 'Adesso';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins} min fa`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `${hrs} h fa`;
+        const days = Math.floor(hrs / 24);
+        return `${days} g fa`;
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatDist(km) {
+        if (km < 1) return `${Math.round(km * 1000)} m`;
+        return `${km.toFixed(1)} km`;
+      }
+
+      function mapsLink(lat, lon, label = '') {
+        const q = label ? `${lat},${lon} (${label})` : `${lat},${lon}`;
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 11000) {
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(id);
+          return res;
+        } catch (err) {
+          clearTimeout(id);
+          throw err;
+        }
+      }
+
+      /* =======================================================================
+         3. TEMA & NAVIGAZIONE APP
+      ======================================================================= */
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+        applyTheme(saved);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem(STORAGE_KEYS.THEME, theme);
+        document.getElementById('btn-theme').textContent = theme === 'dark' ? '☀️' : '🌙';
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.content = theme === 'dark' ? '#090d12' : '#f3f6fa';
+        if (state.mapInstance) updateMapTiles();
+      }
+
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${viewName}`).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.view === viewName);
+        });
+        document.getElementById('btn-fab-add').classList.toggle('hidden', viewName !== 'news');
+
+        if (viewName === 'map') {
+          initWorldMap();
+          setTimeout(() => {
+            if (state.mapInstance) state.mapInstance.invalidateSize();
+            renderWorldMapMarkers();
+          }, 120);
+        }
+      }
+
+      /* =======================================================================
+         4. MOTORE RSS & AGGREGATORE NOTIZIE
+      ======================================================================= */
+      function normalizeSourceUrl(rawInput) {
+        let input = rawInput.trim();
+        if (!input) return null;
+        if (!/^https?:\/\//i.test(input)) {
+          input = 'https://' + input;
+        }
+        try {
+          const u = new URL(input);
+          const lower = input.toLowerCase();
+          const looksLikeFeed = /(\.xml|\.rss|\/rss|\/feed|atom|news\.google\.com\/rss)/i.test(lower);
+          if (looksLikeFeed) {
+            return { url: u.href, domain: u.hostname.replace(/^www\./, ''), isAutoSite: false };
+          }
+          const domain = u.hostname.replace(/^www\./, '');
+          const gnewsUrl = `https://news.google.com/rss/search?q=site:${encodeURIComponent(domain)}&hl=it&gl=IT&ceid=IT:it`;
+          return { url: gnewsUrl, domain, isAutoSite: true };
+        } catch {
+          return null;
+        }
+      }
+
+      function parseRSSXML(xmlText, sourceName) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, 'text/xml');
+        if (doc.querySelector('parsererror')) return [];
+
+        const items = Array.from(doc.querySelectorAll('item, entry'));
+        return items.slice(0, 18).map(node => {
+          const title = stripHTML(node.querySelector('title')?.textContent || '');
+          let link = node.querySelector('link')?.textContent?.trim() || '';
+          if (!link) {
+            const linkEl = node.querySelector('link[href]');
+            if (linkEl) link = linkEl.getAttribute('href') || '';
+          }
+          const rawDesc =
+            node.querySelector('description')?.textContent ||
+            node.querySelector('summary')?.textContent ||
+            node.querySelector('content')?.textContent || '';
+          const description = stripHTML(rawDesc).slice(0, 240);
+          const pubRaw =
+            node.querySelector('pubDate')?.textContent ||
+            node.querySelector('published')?.textContent ||
+            node.querySelector('updated')?.textContent || '';
+          const timestamp = Date.parse(pubRaw) || Date.now();
+
+          let image = '';
+          const enclosure = node.querySelector('enclosure[url]');
+          if (enclosure && /image/i.test(enclosure.getAttribute('type') || 'image')) {
+            image = enclosure.getAttribute('url');
+          }
+          if (!image) {
+            const media = node.getElementsByTagNameNS('*', 'content')[0] || node.getElementsByTagNameNS('*', 'thumbnail')[0];
+            if (media && media.getAttribute('url')) image = media.getAttribute('url');
+          }
+          if (!image && rawDesc) {
+            const m = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
+            if (m) image = m[1];
+          }
+
+          return {
+            id: btoa(unescape(encodeURIComponent((link || title).slice(0, 120)))).replace(/=+$/, ''),
+            title,
+            link,
+            description,
+            source: sourceName,
+            timestamp,
+            image: image && /^https?:\/\//i.test(image) ? image : '',
+            geo: detectGeoLocation(`${title} ${description}`)
+          };
+        }).filter(a => a.title && a.link);
+      }
+
+      async function fetchRSSFeed(feedUrl, sourceName) {
+        // Strategia 1: rss2json (JSON pulito e veloce)
+        try {
+          const r1 = await fetchWithTimeout(
+            `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`,
+            {},
+            9000
+          );
+          if (r1.ok) {
+            const data = await r1.json();
+            if (data.status === 'ok' && Array.isArray(data.items) && data.items.length) {
+              return data.items.slice(0, 18).map(it => {
+                const title = stripHTML(it.title || '');
+                const description = stripHTML(it.description || it.content || '').slice(0, 240);
+                const img = it.thumbnail || (it.enclosure && it.enclosure.link) || '';
+                const ts = Date.parse((it.pubDate || '').replace(' ', 'T') + 'Z') || Date.parse(it.pubDate) || Date.now();
+                return {
+                  id: btoa(unescape(encodeURIComponent((it.link || title).slice(0, 120)))).replace(/=+$/, ''),
+                  title,
+                  link: it.link,
+                  description,
+                  source: sourceName,
+                  timestamp: ts,
+                  image: /^https?:\/\//i.test(img) ? img : '',
+                  geo: detectGeoLocation(`${title} ${description}`)
+                };
+              }).filter(a => a.title && a.link);
+            }
+          }
+        } catch {}
+
+        // Strategia 2: allorigins.win/raw + DOMParser
+        try {
+          const r2 = await fetchWithTimeout(
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`,
+            {},
+            10000
+          );
+          if (r2.ok) {
+            const xml = await r2.text();
+            const parsed = parseRSSXML(xml, sourceName);
+            if (parsed.length) return parsed;
+          }
+        } catch {}
+
+        // Strategia 3: codetabs proxy + DOMParser
+        try {
+          const r3 = await fetchWithTimeout(
+            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(feedUrl)}`,
+            {},
+            10000
+          );
+          if (r3.ok) {
+            const xml = await r3.text();
+            const parsed = parseRSSXML(xml, sourceName);
+            if (parsed.length) return parsed;
+          }
+        } catch {}
+
+        return [];
+      }
+
+      function detectGeoLocation(text) {
+        if (!text) return null;
+        const lower = ` ${text.toLowerCase()} `;
+        // Prima controlliamo corrispondenze più specifiche (escludendo "Italia" generico)
+        for (const place of GAZETTEER) {
+          if (place.name === 'Italia') continue;
+          for (const k of place.keys) {
+            const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`(^|[^a-zàèéìòù])${escaped}([^a-zàèéìòù]|$)`, 'i');
+            if (re.test(lower)) {
+              return { name: place.name, lat: place.lat, lon: place.lon, region: place.region };
+            }
+          }
+        }
+        // Fallback generico Italia
+        const it = GAZETTEER.find(p => p.name === 'Italia');
+        for (const k of it.keys) {
+          if (lower.includes(k)) {
+            return { name: it.name, lat: it.lat, lon: it.lon, region: it.region };
+          }
+        }
+        return null;
+      }
+
+      async function loadAllNews(extraTopicQuery = null) {
+        if (state.isLoadingNews) return;
+        state.isLoadingNews = true;
+        const dot = document.getElementById('news-dot');
+        const status = document.getElementById('news-status');
+        const btnRefresh = document.getElementById('btn-refresh');
+
+        dot.classList.add('loading');
+        btnRefresh.classList.add('spinning');
+        status.textContent = 'Aggiornamento fonti in corso...';
+
+        const activeSources = state.sources.filter(s => s.enabled);
+        const tasks = activeSources.map(s => fetchRSSFeed(s.url, s.name));
+
+        // Se ci sono argomenti personalizzati dall'utente o una query extra, scarichiamo anche il feed Google News dedicato
+        const customTopics = state.topics.filter(t => t.custom);
+        for (const ct of customTopics) {
+          const gUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(ct.label)}&hl=it&gl=IT&ceid=IT:it`;
+          tasks.push(fetchRSSFeed(gUrl, `Tema: ${ct.label}`));
+        }
+        if (extraTopicQuery) {
+          const gUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(extraTopicQuery)}&hl=it&gl=IT&ceid=IT:it`;
+          tasks.push(fetchRSSFeed(gUrl, `Tema: ${extraTopicQuery}`));
+        }
+
+        const results = await Promise.allSettled(tasks);
+        const merged = [];
+        const seen = new Set();
+
+        for (const res of results) {
+          if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+            for (const art of res.value) {
+              const key = art.title.toLowerCase().slice(0, 65);
+              if (!seen.has(key)) {
+                seen.add(key);
+                merged.push(art);
+              }
+            }
+          }
+        }
+
+        if (merged.length > 0) {
+          merged.sort((a, b) => b.timestamp - a.timestamp);
+          state.articles = merged.slice(0, 180);
+          saveJSON(STORAGE_KEYS.CACHE_NEWS, state.articles);
+          status.textContent = `Aggiornato alle ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+        } else if (state.articles.length > 0) {
+          status.textContent = 'Modalità cache locale (controlla la rete)';
+        } else {
+          status.textContent = 'Nessuna notizia caricata (verifica connessione)';
+        }
+
+        dot.classList.remove('loading');
+        btnRefresh.classList.remove('spinning');
+        state.isLoadingNews = false;
+
+        renderNewsList();
+        if (state.mapInstance) renderWorldMapMarkers();
+      }
+
+      /* =======================================================================
+         5. RENDERING NOTIZIE, ARGOMENTI E FONTI
+      ======================================================================= */
+      function renderTopicChips() {
+        const container = document.getElementById('topic-chips');
+        let html = `
+          <button class="chip ${state.activeTopic === 'all' ? 'active' : ''}" data-topic="all">Tutte</button>
+          <button class="chip ${state.activeTopic === 'bookmarks' ? 'active' : ''}" data-topic="bookmarks">⭐ Salvate (${state.bookmarks.length})</button>
+        `;
+        for (const t of state.topics) {
+          const active = state.activeTopic === t.id ? 'active' : '';
+          html += `
+            <button class="chip ${active}" data-topic="${escHTML(t.id)}">
+              ${escHTML(t.label)}
+              ${t.custom ? `<span class="chip-del" data-del-topic="${escHTML(t.id)}" title="Rimuovi">✕</span>` : ''}
+            </button>
+          `;
+        }
+        html += `<button class="chip add-chip" id="btn-open-topic-modal">+ Argomento</button>`;
+        container.innerHTML = html;
+
+        container.querySelectorAll('[data-topic]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const delId = e.target.getAttribute('data-del-topic');
+            if (delId) {
+              e.stopPropagation();
+              state.topics = state.topics.filter(t => t.id !== delId);
+              if (state.activeTopic === delId) state.activeTopic = 'all';
+              saveJSON(STORAGE_KEYS.TOPICS, state.topics);
+              renderTopicChips();
+              renderNewsList();
+              showToast('Argomento rimosso');
+              return;
+            }
+            state.activeTopic = btn.dataset.topic;
+            renderTopicChips();
+            renderNewsList();
+          });
+        });
+
+        document.getElementById('btn-open-topic-modal').addEventListener('click', () => {
+          openModal('modal-topic');
+          setTimeout(() => document.getElementById('new-topic-input').focus(), 100);
+        });
+      }
+
+      function getFilteredArticles() {
+        let list = state.activeTopic === 'bookmarks' ? [...state.bookmarks] : [...state.articles];
+
+        if (state.activeTopic !== 'all' && state.activeTopic !== 'bookmarks') {
+          const topic = state.topics.find(t => t.id === state.activeTopic);
+          if (topic) {
+            const kws = topic.keywords.map(k => k.toLowerCase());
+            list = list.filter(a => {
+              const hay = `${a.title} ${a.description} ${a.source}`.toLowerCase();
+              return kws.some(k => hay.includes(k));
+            });
+          }
+        }
+
+        if (state.searchQuery.trim()) {
+          const q = state.searchQuery.trim().toLowerCase();
+          list = list.filter(a =>
+            `${a.title} ${a.description} ${a.source} ${a.geo ? a.geo.name : ''}`.toLowerCase().includes(q)
+          );
+        }
+
+        return list;
+      }
+
+      function renderNewsList() {
+        const listEl = document.getElementById('news-list');
+        const filtered = getFilteredArticles();
+        document.getElementById('news-count').textContent = `${filtered.length} articoli`;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <div class="big">📡</div>
+              <div>Nessuna notizia trovata per questo filtro.</div>
+              <div style="margin-top:10px;">
+                <button class="btn btn-secondary btn-sm" id="btn-reset-filters">Mostra tutte le notizie</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-reset-filters')?.addEventListener('click', () => {
+            state.activeTopic = 'all';
+            state.searchQuery = '';
+            document.getElementById('news-search').value = '';
+            renderTopicChips();
+            renderNewsList();
+          });
+          return;
+        }
+
+        const bmIds = new Set(state.bookmarks.map(b => b.id));
+        listEl.innerHTML = filtered.slice(0, 80).map(art => {
+          const isSaved = bmIds.has(art.id);
+          return `
+            <article class="news-card">
+              <div class="news-meta">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <span class="source-tag">${escHTML(art.source)}</span>
+                  ${art.geo ? `<span class="geo-tag" data-jump-geo="${escHTML(art.geo.name)}">📍 ${escHTML(art.geo.name)}</span>` : ''}
+                </div>
+                <span>${timeAgo(art.timestamp)}</span>
+              </div>
+              <div class="news-body">
+                <div class="news-text">
+                  <h2 class="news-title">
+                    <a href="${escHTML(art.link)}" target="_blank" rel="noopener noreferrer">${escHTML(art.title)}</a>
+                  </h2>
+                  ${art.description ? `<p class="news-desc">${escHTML(art.description)}</p>` : ''}
+                </div>
+                ${art.image ? `<img class="news-thumb" src="${escHTML(art.image)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ''}
+              </div>
+              <div class="news-footer">
+                <div style="display:flex; gap:4px;">
+                  <button class="card-action ${isSaved ? 'saved' : ''}" data-bookmark="${escHTML(art.id)}">
+                    ${isSaved ? '★ Salvata' : '☆ Salva'}
+                  </button>
+                  <button class="card-action" data-share="${escHTML(art.id)}">↗ Condividi</button>
+                </div>
+                <a class="card-action" href="${escHTML(art.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Leggi →</a>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Event listeners dinamici
+        listEl.querySelectorAll('[data-bookmark]').forEach(btn => {
+          btn.addEventListener('click', () => toggleBookmark(btn.dataset.bookmark));
+        });
+        listEl.querySelectorAll('[data-share]').forEach(btn => {
+          btn.addEventListener('click', () => shareArticle(btn.dataset.share));
+        });
+        listEl.querySelectorAll('[data-jump-geo]').forEach(tag => {
+          tag.addEventListener('click', () => jumpToGeoOnMap(tag.dataset.jumpGeo));
+        });
+      }
+
+      function toggleBookmark(articleId) {
+        const idx = state.bookmarks.findIndex(b => b.id === articleId);
+        if (idx >= 0) {
+          state.bookmarks.splice(idx, 1);
+          showToast('Rimosso dai salvati');
+        } else {
+          const found = state.articles.find(a => a.id === articleId);
+          if (found) {
+            state.bookmarks.unshift(found);
+            showToast('Articolo salvato nei preferiti');
+          }
+        }
+        saveJSON(STORAGE_KEYS.BOOKMARKS, state.bookmarks);
+        renderTopicChips();
+        renderNewsList();
+      }
+
+      async function shareArticle(articleId) {
+        const art = state.articles.find(a => a.id === articleId) || state.bookmarks.find(a => a.id === articleId);
+        if (!art) return;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: art.title, url: art.link });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(`${art.title} - ${art.link}`);
+          showToast('Link copiato negli appunti');
+        } catch {
+          showToast('Impossibile condividere su questo browser');
+        }
+      }
+
+      function renderSourcesModal() {
+        const sugContainer = document.getElementById('suggested-sources-chips');
+        const activeUrls = new Set(state.sources.map(s => s.url));
+        sugContainer.innerHTML = SUGGESTED_SOURCES.map(s => {
+          const added = activeUrls.has(s.url);
+          return `<button class="chip ${added ? 'active' : ''}" data-sug-url="${escHTML(s.url)}" data-sug-name="${escHTML(s.name)}">${added ? '✓ ' : '+ '}${escHTML(s.name)}</button>`;
+        }).join('');
+
+        sugContainer.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const url = btn.dataset.sugUrl;
+            const name = btn.dataset.sugName;
+            if (state.sources.some(s => s.url === url)) {
+              showToast(`${name} è già nelle tue fonti`);
+              return;
+            }
+            state.sources.push({ id: 'src-' + Date.now(), name, url, enabled: true });
+            saveJSON(STORAGE_KEYS.SOURCES, state.sources);
+            renderSourcesModal();
+            showToast(`Aggiunto ${name}! Aggiorno...`);
+            loadAllNews();
+          });
+        });
+
+        document.getElementById('sources-count').textContent = state.sources.length;
+        const list = document.getElementById('active-sources-list');
+        list.innerHTML = state.sources.map(s => `
+          <div class="source-row">
+            <label style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; cursor:pointer;">
+              <input type="checkbox" ${s.enabled ? 'checked' : ''} data-toggle-src="${escHTML(s.id)}" />
+              <div class="source-row-info">
+                <strong>${escHTML(s.name)}</strong>
+                <small>${escHTML(s.url)}</small>
+              </div>
+            </label>
+            <button class="btn btn-secondary btn-sm" data-del-src="${escHTML(s.id)}">🗑️</button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-toggle-src]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const src = state.sources.find(x => x.id === chk.dataset.toggleSrc);
+            if (src) src.enabled = chk.checked;
+            saveJSON(STORAGE_KEYS.SOURCES, state.sources);
+            loadAllNews();
+          });
+        });
+
+        list.querySelectorAll('[data-del-src]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.sources = state.sources.filter(x => x.id !== btn.dataset.delSrc);
+            saveJSON(STORAGE_KEYS.SOURCES, state.sources);
+            renderSourcesModal();
+            showToast('Fonte rimossa');
+            loadAllNews();
+          });
+        });
+      }
+
+      /* =======================================================================
+         6. MAPPA MONDIALE GEOLOCALIZZATA (LEAFLET — SENZA API KEY)
+      ======================================================================= */
+      const MAP_TILE_PROVIDERS = [
+        {
+          id: 'esri',
+          label: 'Esri',
+          darkNeedsFilter: false,
+          buildLayers(isDark) {
+            if (isDark) {
+              return [
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                  attribution: 'Tiles &copy; Esri',
+                  maxZoom: 16
+                }),
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                  attribution: '',
+                  maxZoom: 16,
+                  opacity: 0.9
+                })
+              ];
+            }
+            return [
+              L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 18
+              })
+            ];
+          }
+        },
+        {
+          id: 'osmfr',
+          label: 'OSM FR',
+          darkNeedsFilter: true,
+          buildLayers() {
+            return [
+              L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap France &copy; OpenStreetMap',
+                subdomains: 'abc',
+                maxZoom: 19
+              })
+            ];
+          }
+        },
+        {
+          id: 'osm',
+          label: 'OSM',
+          darkNeedsFilter: true,
+          buildLayers() {
+            return [
+              L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                referrerPolicy: 'origin',
+                maxZoom: 19
+              })
+            ];
+          }
+        },
+        {
+          id: 'topo',
+          label: 'Topo',
+          darkNeedsFilter: true,
+          buildLayers() {
+            return [
+              L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap &copy; OpenTopoMap',
+                subdomains: 'abc',
+                maxZoom: 17
+              })
+            ];
+          }
+        }
+      ];
+
+      function initWorldMap() {
+        if (state.mapInstance || typeof L === 'undefined') return;
+        state.mapInstance = L.map('world-map', {
+          center: [30, 14],
+          zoom: 2,
+          minZoom: 2,
+          maxZoom: 14,
+          worldCopyJump: true,
+          zoomControl: true
+        });
+        updateMapTiles();
+        state.mapMarkersLayer = L.layerGroup().addTo(state.mapInstance);
+      }
+
+      function updateMapTiles(failoverDepth = 0) {
+        if (!state.mapInstance) return;
+        if (state.mapTileGroup) {
+          state.mapInstance.removeLayer(state.mapTileGroup);
+        }
+        const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+        const provider = MAP_TILE_PROVIDERS[state.mapProviderIdx % MAP_TILE_PROVIDERS.length];
+        const mapEl = document.getElementById('world-map');
+        if (mapEl) {
+          mapEl.classList.toggle('dark-filter', isDark && provider.darkNeedsFilter);
+        }
+
+        const layers = provider.buildLayers(isDark);
+        let tileErrCount = 0;
+        let tileLoaded = false;
+
+        // Failover automatico se il provider attuale non risponde (zero schermate vuote)
+        const primaryLayer = layers[0];
+        primaryLayer.on('tileload', () => { tileLoaded = true; });
+        primaryLayer.on('tileerror', () => {
+          tileErrCount++;
+          if (!tileLoaded && tileErrCount >= 4 && failoverDepth < MAP_TILE_PROVIDERS.length - 1) {
+            state.mapProviderIdx = (state.mapProviderIdx + 1) % MAP_TILE_PROVIDERS.length;
+            updateMapTiles(failoverDepth + 1);
+          }
+        });
+
+        state.mapTileGroup = L.layerGroup(layers).addTo(state.mapInstance);
+        const styleBtn = document.getElementById('btn-map-style');
+        if (styleBtn) styleBtn.textContent = `🗺️ ${provider.label}`;
+      }
+
+      function renderWorldMapMarkers() {
+        if (!state.mapInstance || !state.mapMarkersLayer) return;
+        state.mapMarkersLayer.clearLayers();
+
+        const groups = new Map();
+        for (const art of state.articles) {
+          if (!art.geo) continue;
+          if (state.mapRegion !== 'all' && art.geo.region !== state.mapRegion) continue;
+          const key = art.geo.name;
+          if (!groups.has(key)) {
+            groups.set(key, { ...art.geo, articles: [] });
+          }
+          groups.get(key).articles.push(art);
+        }
+
+        let totalMapped = 0;
+        for (const [, grp] of groups) {
+          totalMapped += grp.articles.length;
+          const count = grp.articles.length;
+          const size = Math.min(40, 24 + Math.min(count, 8) * 2);
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="radar-pin" style="width:${size}px;height:${size}px;">${count}</div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2]
+          });
+          const marker = L.marker([grp.lat, grp.lon], { icon }).addTo(state.mapMarkersLayer);
+          marker.on('click', () => openMapDrawer(grp));
+        }
+
+        document.getElementById('map-status').textContent =
+          `🌍 ${totalMapped} notizie geolocalizzate in ${groups.size} aree`;
+      }
+
+      function openMapDrawer(grp) {
+        const drawer = document.getElementById('map-drawer');
+        document.getElementById('map-drawer-title').textContent = `📍 ${grp.name} (${grp.articles.length})`;
+        document.getElementById('map-drawer-body').innerHTML = grp.articles.map(a => `
+          <a class="map-news-item" href="${escHTML(a.link)}" target="_blank" rel="noopener noreferrer">
+            <strong>${escHTML(a.title)}</strong>
+            <span>${escHTML(a.source)} • ${timeAgo(a.timestamp)}</span>
+          </a>
+        `).join('');
+        drawer.classList.add('open');
+        if (state.mapInstance) {
+          state.mapInstance.flyTo([grp.lat, grp.lon], Math.max(state.mapInstance.getZoom(), 5), { duration: 0.6 });
+        }
+      }
+
+      function jumpToGeoOnMap(placeName) {
+        switchView('map');
+        setTimeout(() => {
+          const arts = state.articles.filter(a => a.geo && a.geo.name === placeName);
+          if (arts.length) {
+            openMapDrawer({ ...arts[0].geo, articles: arts });
+          }
+        }, 220);
+      }
+
+      /* =======================================================================
+         7. SEZIONE LOCALE: POSIZIONE (GPS O MANUALE) + SERVIZI A CATENA
+      ======================================================================= */
+      function updateLocationUI() {
+        const label = document.getElementById('loc-current-label');
+        const km = state.radiusKm;
+        document.getElementById('fuel-subtitle').textContent = `Prezzi migliori nel raggio di ${km} km (MIMIT)`;
+        document.getElementById('poi-subtitle').textContent = `Attrazioni, musei e monumenti nel raggio di ${km} km`;
+
+        document.querySelectorAll('#radius-pills .radius-pill').forEach(p => {
+          p.classList.toggle('active', Number(p.dataset.km) === km);
+        });
+
+        if (state.location) {
+          label.innerHTML = `✅ <strong>${escHTML(state.location.label)}</strong> <span style="color:var(--text-muted);font-weight:400;">(${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)})</span>`;
+        } else {
+          label.textContent = 'Nessuna località impostata — usa GPS o scrivi un comune';
+        }
+      }
+
+      async function geolocateUser() {
+        if (!navigator.geolocation) {
+          showToast('Geolocalizzazione non supportata dal browser');
+          return;
+        }
+        const btn = document.getElementById('btn-gps');
+        btn.textContent = '⏳ Rilevo...';
+        btn.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            let city = 'Posizione GPS';
+            let region = '';
+            try {
+              const r = await fetchWithTimeout(
+                `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=it&lat=${lat}&lon=${lon}`
+              );
+              if (r.ok) {
+                const d = await r.json();
+                const addr = d.address || {};
+                city = addr.city || addr.town || addr.village || addr.municipality || d.name || 'Posizione GPS';
+                region = addr.state || addr.county || '';
+              }
+            } catch {}
+
+            setLocation({ lat, lon, label: region ? `${city}, ${region}` : city, city, region });
+            btn.textContent = '🎯 Autolocalizza';
+            btn.disabled = false;
+          },
+          (err) => {
+            btn.textContent = '🎯 Autolocalizza';
+            btn.disabled = false;
+            showToast(err.code === 1
+              ? 'Permesso GPS negato: inserisci la località manualmente'
+              : 'Impossibile ottenere GPS: inserisci la località manualmente');
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      async function searchManualLocation() {
+        const input = document.getElementById('loc-manual-input');
+        const q = input.value.trim();
+        if (!q) {
+          showToast('Scrivi una città o un indirizzo');
+          return;
+        }
+        const sugBox = document.getElementById('geo-suggestions');
+        sugBox.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted);">🔍 Ricerca località "${escHTML(q)}"...</div>`;
+
+        try {
+          const r = await fetchWithTimeout(
+            `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&accept-language=it&q=${encodeURIComponent(q)}`
+          );
+          const data = await r.json();
+          if (!Array.isArray(data) || !data.length) {
+            sugBox.innerHTML = `<div style="font-size:12.5px; color:var(--warn);">Nessuna località trovata. Prova con il nome del comune.</div>`;
+            return;
+          }
+          if (data.length === 1) {
+            sugBox.innerHTML = '';
+            pickNominatimPlace(data[0]);
+            return;
+          }
+          sugBox.innerHTML = data.map((p, i) => `
+            <button class="geo-sug-btn" data-place-idx="${i}">📍 ${escHTML(p.display_name)}</button>
+          `).join('');
+          sugBox.querySelectorAll('button').forEach(b => {
+            b.addEventListener('click', () => {
+              sugBox.innerHTML = '';
+              pickNominatimPlace(data[Number(b.dataset.placeIdx)]);
+            });
+          });
+        } catch {
+          sugBox.innerHTML = `<div style="font-size:12.5px; color:var(--danger);">Errore di rete durante la geocodifica.</div>`;
+        }
+      }
+
+      function pickNominatimPlace(p) {
+        const addr = p.address || {};
+        const city = addr.city || addr.town || addr.village || addr.municipality || p.display_name.split(',')[0];
+        const region = addr.state || addr.county || '';
+        setLocation({
+          lat: parseFloat(p.lat),
+          lon: parseFloat(p.lon),
+          label: region ? `${city}, ${region}` : city,
+          city,
+          region
+        });
+      }
+
+      function setLocation(loc) {
+        state.location = loc;
+        saveJSON(STORAGE_KEYS.LOCATION, loc);
+        updateLocationUI();
+        showToast(`Posizione impostata: ${loc.city}`);
+        runLocalServicesChain();
+      }
+
+      // Esecuzione coordinata dei 4 servizi locali (le query Overpass sono serializzate in coda)
+      async function runLocalServicesChain() {
+        if (!state.location) return;
+        const { lat, lon, city, region } = state.location;
+        const km = state.radiusKm;
+
+        // Avvio immediato in parallelo: Open-Meteo/INGV, MIMIT Carburante, Wikipedia+Overpass POI, Overpass+Nominatim Edifici
+        // (tutte le chiamate Overpass passano da una coda FIFO per evitare errori 429)
+        loadLocalAlerts(lat, lon, city, region);
+        loadFuelPrices(lat, lon, km);
+        loadPointsOfInterest(lat, lon, km);
+        loadUsefulBuildings(lat, lon, km);
+      }
+
+      /* -----------------------------------------------------------------------
+         CATENA 1: ALLERTE LOCALI (Open-Meteo + AQI + INGV Terremoti + Bollettini)
+      ----------------------------------------------------------------------- */
+      function wmoDescription(code) {
+        const map = {
+          0: 'Sereno', 1: 'Prevalentemente sereno', 2: 'Parzialmente nuvoloso', 3: 'Coperto',
+          45: 'Nebbia', 48: 'Nebbia con brina',
+          51: 'Pioviggine leggera', 53: 'Pioviggine moderata', 55: 'Pioviggine intensa',
+          61: 'Pioggia debole', 63: 'Pioggia moderata', 65: 'Pioggia forte',
+          66: 'Pioggia gelata', 67: 'Pioggia gelata forte',
+          71: 'Neve debole', 73: 'Neve moderata', 75: 'Neve intensa',
+          80: 'Rovesci deboli', 81: 'Rovesci moderati', 82: 'Rovesci violenti',
+          95: 'Temporale', 96: 'Temporale con grandine', 99: 'Temporale forte con grandine'
+        };
+        return map[code] || `Codice meteo ${code}`;
+      }
+
+      async function loadLocalAlerts(lat, lon, city, region) {
+        const badge = document.getElementById('badge-alerts');
+        const body = document.getElementById('body-alerts');
+        badge.className = 'chain-badge';
+        badge.textContent = 'Controllo...';
+        body.innerHTML = `<div class="empty-state">⏳ Analisi meteo, aria, sismi INGV e allerte locali...</div>`;
+
+        const alerts = [];
+        let weatherHTML = '';
+
+        // A) Open-Meteo Meteo + Qualità Aria (CORS nativo)
+        try {
+          const [wRes, aRes] = await Promise.allSettled([
+            fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max&timezone=auto&forecast_days=2`),
+            fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,pm10,pm2_5`)
+          ]);
+
+          let temp = '--', wind = '--', aqi = '--', desc = '';
+          if (wRes.status === 'fulfilled' && wRes.value.ok) {
+            const w = await wRes.value.json();
+            const cur = w.current || {};
+            const day = w.daily || {};
+            temp = `${Math.round(cur.temperature_2m)}°C`;
+            wind = `${Math.round(cur.wind_gusts_10m || cur.wind_speed_10m || 0)} km/h`;
+            desc = wmoDescription(cur.weather_code);
+
+            if ([95, 96, 99, 82, 65, 66, 67, 75].includes(cur.weather_code)) {
+              alerts.push({ sev: 'high', title: `⚡ Criticità Meteo: ${desc}`, detail: `Condizioni avverse rilevate in atto su ${city}.` });
+            }
+            if ((cur.wind_gusts_10m || 0) >= 55 || (day.wind_gusts_10m_max && day.wind_gusts_10m_max[0] >= 65)) {
+              alerts.push({ sev: 'med', title: `💨 Raffiche di vento forti`, detail: `Raffiche fino a ${Math.round(Math.max(cur.wind_gusts_10m || 0, (day.wind_gusts_10m_max && day.wind_gusts_10m_max[0]) || 0))} km/h previste oggi.` });
+            }
+            if (day.precipitation_sum && day.precipitation_sum[0] >= 25) {
+              alerts.push({ sev: 'med', title: `🌧️ Piogge abbondanti oggi`, detail: `Accumulo stimato: ${day.precipitation_sum[0].toFixed(1)} mm.` });
+            }
+            if (cur.temperature_2m <= 0) {
+              alerts.push({ sev: 'med', title: `❄️ Rischio ghiaccio / gelo`, detail: `Temperatura attuale ${cur.temperature_2m}°C.` });
+            } else if (cur.temperature_2m >= 36) {
+              alerts.push({ sev: 'high', title: `🔥 Ondata di calore`, detail: `Temperatura attuale ${cur.temperature_2m}°C (percepita ${cur.apparent_temperature}°C).` });
+            }
+          }
+
+          if (aRes.status === 'fulfilled' && aRes.value.ok) {
+            const aq = await aRes.value.json();
+            const val = aq.current?.european_aqi;
+            if (val != null) {
+              aqi = `${val} AQI`;
+              if (val >= 80) {
+                alerts.push({ sev: 'med', title: `🌫️ Qualità dell'aria scarsa (EU AQI ${val})`, detail: `PM2.5: ${aq.current.pm2_5 ?? '--'} µg/m³ • PM10: ${aq.current.pm10 ?? '--'} µg/m³` });
+              }
+            }
+          }
+
+          weatherHTML = `
+            <div class="weather-grid">
+              <div class="weather-stat"><strong>${escHTML(temp)}</strong><span>${escHTML(desc || 'Meteo')}</span></div>
+              <div class="weather-stat"><strong>${escHTML(wind)}</strong><span>Raffiche vento</span></div>
+              <div class="weather-stat"><strong>${escHTML(aqi)}</strong><span>Qualità aria</span></div>
+            </div>
+          `;
+        } catch {}
+
+        // B) INGV Terremoti recenti (ultimi 7 giorni, raggio 100 km, M >= 2.0)
+        try {
+          const since = new Date(Date.now() - 7 * 86400000).toISOString().split('.')[0];
+          const eqRes = await fetchWithTimeout(
+            `https://webservices.ingv.it/fdsnws/event/1/query?format=geojson&lat=${lat}&lon=${lon}&maxradiuskm=100&minmag=2.0&starttime=${since}&limit=4`,
+            {},
+            8000
+          );
+          if (eqRes.ok && eqRes.status !== 204) {
+            const eq = await eqRes.json();
+            const feats = eq.features || [];
+            for (const f of feats) {
+              const p = f.properties || {};
+              const coords = f.geometry?.coordinates || [];
+              const dist = coords.length >= 2 ? haversineKm(lat, lon, coords[1], coords[0]) : null;
+              const mag = Number(p.mag || 0);
+              alerts.push({
+                sev: mag >= 3.5 ? 'high' : 'med',
+                title: `🌋 Sisma INGV M ${mag.toFixed(1)} — ${p.place || 'Zona vicina'}`,
+                detail: `${timeAgo(p.time)}${dist ? ` • a ${formatDist(dist)}` : ''} • Profondità ${coords[2] ? Math.round(coords[2]) + ' km' : '--'}`
+              });
+            }
+          }
+        } catch {}
+
+        // C) Bollettini / Allerte Locali da rete (Google News locale per la città)
+        let localAlertNews = [];
+        try {
+          const q = `${city} (allerta meteo OR protezione civile OR emergenza OR chiusura strada OR sciopero)`;
+          const gUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=it&gl=IT&ceid=IT:it`;
+          localAlertNews = (await fetchRSSFeed(gUrl, 'Allerte Locali')).slice(0, 4);
+        } catch {}
+
+        const hasHigh = alerts.some(a => a.sev === 'high');
+        const hasMed = alerts.some(a => a.sev === 'med');
+
+        if (hasHigh) {
+          badge.className = 'chain-badge danger';
+          badge.textContent = `${alerts.length} criticità`;
+        } else if (hasMed) {
+          badge.className = 'chain-badge warn';
+          badge.textContent = `${alerts.length} avvisi`;
+        } else {
+          badge.className = 'chain-badge ok';
+          badge.textContent = 'Regolare';
+        }
+
+        let html = weatherHTML;
+        if (alerts.length) {
+          html += alerts.map(a => `
+            <div class="alert-box severity-${a.sev}">
+              <strong style="font-size:13.5px;">${escHTML(a.title)}</strong>
+              <span style="font-size:12px; color:var(--text-muted);">${escHTML(a.detail)}</span>
+            </div>
+          `).join('');
+        } else {
+          html += `
+            <div class="alert-box severity-ok">
+              <strong style="font-size:13.5px; color:var(--accent);">✅ Nessuna allerta meteo o sismica attiva</strong>
+              <span style="font-size:12px; color:var(--text-muted);">Monitorati meteo Open-Meteo, qualità aria e rete sismica INGV (100 km).</span>
+            </div>
+          `;
+        }
+
+        if (localAlertNews.length) {
+          html += `<div class="divider-label">Ultime segnalazioni locali (${escHTML(city)})</div>`;
+          html += localAlertNews.map(n => `
+            <a class="map-news-item" href="${escHTML(n.link)}" target="_blank" rel="noopener noreferrer">
+              <strong>${escHTML(n.title)}</strong>
+              <span>${timeAgo(n.timestamp)} • Apri notizia →</span>
+            </a>
+          `).join('');
+        }
+
+        html += `
+          <div class="inline-actions">
+            <a class="btn btn-secondary btn-sm" href="https://mappe.protezionecivile.gov.it/it/mappe-e-dashboards-emergenze/bollettino-di-criticita/" target="_blank" rel="noopener noreferrer">🛡️ Bollettino Protezione Civile</a>
+          </div>
+        `;
+
+        body.innerHTML = html;
+      }
+
+      /* -----------------------------------------------------------------------
+         CATENA 2: PREZZI CARBURANTE PIÙ BASSI — MIMIT JSON + CSV + OVERPASS + NOMINATIM
+      ----------------------------------------------------------------------- */
+      function bboxAround(lat, lon, radiusKm) {
+        const dLat = radiusKm / 111.32;
+        const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+        return {
+          s: +(lat - dLat).toFixed(5),
+          w: +(lon - dLon).toFixed(5),
+          n: +(lat + dLat).toFixed(5),
+          e: +(lon + dLon).toFixed(5)
+        };
+      }
+
+      const OVERPASS_ENDPOINTS = [
+        'https://overpass.private.coffee/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.openstreetmap.fr/api/interpreter'
+      ];
+      let overpassQueue = Promise.resolve();
+      let lastOverpassIdx = 0;
+
+      function fetchOverpass(query) {
+        const execute = async () => {
+          for (let offset = 0; offset < OVERPASS_ENDPOINTS.length; offset++) {
+            const idx = (lastOverpassIdx + offset) % OVERPASS_ENDPOINTS.length;
+            const ep = OVERPASS_ENDPOINTS[idx];
+            try {
+              const res = await fetchWithTimeout(ep, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                body: 'data=' + encodeURIComponent(query)
+              }, 16000);
+              if (!res.ok) continue;
+              const txt = await res.text();
+              if (!txt || txt.trim()[0] !== '{') continue;
+              const data = JSON.parse(txt);
+              // Overpass può rispondere 200 OK con "remark" di timeout e 0 elementi
+              if (data.remark && (!Array.isArray(data.elements) || data.elements.length === 0)) {
+                continue;
+              }
+              lastOverpassIdx = idx;
+              return data;
+            } catch {}
+          }
+          throw new Error('Overpass API non disponibile');
+        };
+
+        const run = overpassQueue.then(
+          async () => {
+            const data = await execute();
+            await new Promise(r => setTimeout(r, 320));
+            return data;
+          },
+          async () => {
+            const data = await execute();
+            await new Promise(r => setTimeout(r, 320));
+            return data;
+          }
+        );
+        overpassQueue = run.catch(() => {});
+        return run;
+      }
+
+      async function fetchTextViaProxies(targetUrl) {
+        const attempts = [
+          `https://api.cors.lol/?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+        ];
+        for (const u of attempts) {
+          try {
+            const res = await fetchWithTimeout(u, {}, 22000);
+            if (res.ok) {
+              const txt = await res.text();
+              if (txt && txt.length > 200) return txt;
+            }
+          } catch {}
+        }
+        throw new Error('Proxy non raggiungibile');
+      }
+
+      async function fetchMIMITZoneAPI(lat, lon, radiusKm) {
+        const targetUrl = 'https://carburanti.mise.gov.it/ospzApi/search/zone';
+        const payload = JSON.stringify({
+          points: [{ lat, lng: lon }],
+          radius: Math.min(radiusKm, 15)
+        });
+        const proxies = [
+          `https://api.cors.lol/?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+        ];
+
+        for (const proxyUrl of proxies) {
+          try {
+            const res = await fetchWithTimeout(proxyUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: payload
+            }, 12000);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const rawList = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
+            if (!rawList.length) continue;
+
+            const stations = [];
+            for (const st of rawList) {
+              const sLat = parseFloat(st.lat ?? st.location?.lat);
+              const sLon = parseFloat(st.lng ?? st.lon ?? st.location?.lng);
+              if (Number.isNaN(sLat) || Number.isNaN(sLon)) continue;
+              const dist = haversineKm(lat, lon, sLat, sLon);
+              if (dist > radiusKm + 1) continue;
+
+              const fuels = (st.fuels || []).map(f => ({
+                type: String(f.name || f.fuelType || f.descrizione || '').trim(),
+                price: parseFloat(f.price),
+                isSelf: Boolean(f.isSelf),
+                date: String(f.insertDate || st.insertDate || '').replace('T', ' ').slice(0, 16)
+              })).filter(f => f.type && !Number.isNaN(f.price) && f.price > 0);
+
+              if (!fuels.length) continue;
+              const addr = [st.address, st.municipality].filter(Boolean).join(', ');
+              stations.push({
+                id: String(st.id || `${sLat}-${sLon}`),
+                gestore: st.company || '',
+                brand: st.brand || 'Pompa Bianca',
+                name: st.name || st.brand || 'Distributore',
+                address: addr,
+                lat: sLat,
+                lon: sLon,
+                dist,
+                fuels
+              });
+            }
+            if (stations.length) return stations;
+          } catch {}
+        }
+        return [];
+      }
+
+      function parseMIMITCsv(anagText, priceText, lat, lon, radiusKm) {
+        // Auto-detect separatore (; o |)
+        const anagLines = anagText.split(/\r?\n/);
+        const headerIdx = anagLines.findIndex(l => /idImpianto/i.test(l));
+        if (headerIdx < 0) return [];
+        const delim = anagLines[headerIdx].includes('|') ? '|' : ';';
+
+        const nearbyMap = new Map();
+        for (let i = headerIdx + 1; i < anagLines.length; i++) {
+          const line = anagLines[i];
+          if (!line) continue;
+          const cols = line.split(delim);
+          if (cols.length < 10) continue;
+          const sLat = parseFloat(cols[8].replace(',', '.'));
+          const sLon = parseFloat(cols[9].replace(',', '.'));
+          if (Number.isNaN(sLat) || Number.isNaN(sLon)) continue;
+          if (Math.abs(sLat - lat) > 0.42 || Math.abs(sLon - lon) > 0.58) continue;
+          const dist = haversineKm(lat, lon, sLat, sLon);
+          if (dist <= radiusKm) {
+            nearbyMap.set(cols[0].trim(), {
+              id: cols[0].trim(),
+              gestore: cols[1]?.trim() || '',
+              brand: cols[2]?.trim() || 'Pompa Bianca',
+              name: cols[4]?.trim() || cols[2]?.trim() || 'Distributore',
+              address: `${cols[5]?.trim() || ''}, ${cols[6]?.trim() || ''}`.replace(/^,\s*|,\s*$/g, ''),
+              lat: sLat,
+              lon: sLon,
+              dist,
+              fuels: []
+            });
+          }
+        }
+
+        if (!nearbyMap.size) return [];
+
+        const pLines = priceText.split(/\r?\n/);
+        const pHead = pLines.findIndex(l => /idImpianto/i.test(l));
+        if (pHead < 0) return Array.from(nearbyMap.values());
+        const pDelim = pLines[pHead].includes('|') ? '|' : ';';
+
+        for (let i = pHead + 1; i < pLines.length; i++) {
+          const line = pLines[i];
+          if (!line) continue;
+          const cols = line.split(pDelim);
+          if (cols.length < 4) continue;
+          const st = nearbyMap.get(cols[0].trim());
+          if (!st) continue;
+          const price = parseFloat(cols[2].replace(',', '.'));
+          if (Number.isNaN(price) || price <= 0) continue;
+          st.fuels.push({
+            type: cols[1].trim(),
+            price,
+            isSelf: cols[3].trim() === '1',
+            date: cols[4]?.trim() || ''
+          });
+        }
+
+        return Array.from(nearbyMap.values()).filter(s => s.fuels.length > 0);
+      }
+
+      async function fetchNominatimFuelFallback(lat, lon, radiusKm) {
+        const b = bboxAround(lat, lon, Math.min(radiusKm, 20));
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=20&bounded=1&accept-language=it&viewbox=${b.w},${b.n},${b.e},${b.s}&q=distributore+carburante`;
+        const res = await fetchWithTimeout(url, {}, 10000);
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (!Array.isArray(data)) return [];
+        return data.map(p => {
+          const eLat = parseFloat(p.lat);
+          const eLon = parseFloat(p.lon);
+          if (Number.isNaN(eLat) || Number.isNaN(eLon)) return null;
+          const addr = p.address || {};
+          const name = p.name || p.display_name.split(',')[0] || 'Distributore';
+          return {
+            id: 'nom-' + p.place_id,
+            brand: name,
+            name,
+            address: [addr.road, addr.house_number, addr.city || addr.town || addr.village].filter(Boolean).join(' ') || p.display_name.split(',').slice(1, 3).join(',').trim(),
+            lat: eLat,
+            lon: eLon,
+            dist: haversineKm(lat, lon, eLat, eLon),
+            hours: '',
+            fuels: []
+          };
+        }).filter(s => s && s.dist <= radiusKm).sort((a, b) => a.dist - b.dist);
+      }
+
+      async function loadFuelPrices(lat, lon, radiusKm, forceReload = false) {
+        const badge = document.getElementById('badge-fuel');
+        const body = document.getElementById('body-fuel');
+        badge.className = 'chain-badge';
+        badge.textContent = 'Ricerca...';
+        body.innerHTML = `<div class="empty-state">⏳ Ricerca prezzi ufficiali MIMIT nel raggio di ${radiusKm} km...</div>`;
+
+        // 1) API JSON Osservaprezzi MIMIT (leggera e istantanea, via proxy POST)
+        try {
+          const zoneKey = `${lat.toFixed(3)},${lon.toFixed(3)},${radiusKm}`;
+          if (!forceReload && state.fuelCache?.zoneKey === zoneKey && state.fuelCache.zoneStations?.length) {
+            state.fuelStationsLocal = state.fuelCache.zoneStations;
+            state.fuelHasPrices = true;
+            renderFuelList(true);
+            return;
+          }
+          const zoneStations = await fetchMIMITZoneAPI(lat, lon, radiusKm);
+          if (zoneStations.length > 0) {
+            state.fuelCache = { ...(state.fuelCache || {}), zoneKey, zoneStations, fetchedAt: Date.now() };
+            state.fuelStationsLocal = zoneStations;
+            state.fuelHasPrices = true;
+            renderFuelList(true);
+            return;
+          }
+        } catch {}
+
+        // 2) Open Data CSV ufficiali MIMIT
+        try {
+          if (!state.fuelCache?.anag || forceReload) {
+            const [anag, prezzi] = await Promise.all([
+              fetchTextViaProxies('https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv'),
+              fetchTextViaProxies('https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv')
+            ]);
+            state.fuelCache = { ...(state.fuelCache || {}), anag, prezzi, fetchedAt: Date.now() };
+          }
+          const stations = parseMIMITCsv(state.fuelCache.anag, state.fuelCache.prezzi, lat, lon, radiusKm);
+          if (stations.length > 0) {
+            state.fuelStationsLocal = stations;
+            state.fuelHasPrices = true;
+            renderFuelList(true);
+            return;
+          }
+        } catch {}
+
+        // 3) Fallback veloce: Distributori OpenStreetMap via Overpass (bounding box)
+        body.innerHTML = `<div class="empty-state">⏳ Prezzi MIMIT non raggiungibili dal browser, cerco i distributori vicini su OpenStreetMap...</div>`;
+        try {
+          const b = bboxAround(lat, lon, Math.min(radiusKm, 20));
+          const q = `[out:json][timeout:14];(node["amenity"="fuel"](${b.s},${b.w},${b.n},${b.e});way["amenity"="fuel"](${b.s},${b.w},${b.n},${b.e}););out center 40;`;
+          const data = await fetchOverpass(q);
+          const osmStations = (data.elements || []).map(el => {
+            const eLat = el.lat ?? el.center?.lat;
+            const eLon = el.lon ?? el.center?.lon;
+            if (!eLat || !eLon) return null;
+            const dist = haversineKm(lat, lon, eLat, eLon);
+            if (dist > radiusKm) return null;
+            const t = el.tags || {};
+            return {
+              id: 'osm-' + el.id,
+              brand: t.brand || t.operator || 'Distributore',
+              name: t.name || t.brand || 'Stazione di servizio',
+              address: [t['addr:street'], t['addr:housenumber'], t['addr:city']].filter(Boolean).join(' ') || 'Indirizzo OpenStreetMap',
+              lat: eLat,
+              lon: eLon,
+              dist,
+              hours: t.opening_hours || '',
+              fuels: []
+            };
+          }).filter(Boolean).sort((a, b) => a.dist - b.dist);
+
+          if (osmStations.length > 0) {
+            state.fuelStationsLocal = osmStations;
+            state.fuelHasPrices = false;
+            renderFuelList(false);
+            return;
+          }
+        } catch {}
+
+        // 4) Fallback garantito: Nominatim OpenStreetMap (CORS nativo)
+        try {
+          const nomStations = await fetchNominatimFuelFallback(lat, lon, radiusKm);
+          if (nomStations.length > 0) {
+            state.fuelStationsLocal = nomStations;
+            state.fuelHasPrices = false;
+            renderFuelList(false);
+            return;
+          }
+        } catch {}
+
+        badge.className = 'chain-badge warn';
+        badge.textContent = 'Offline';
+        body.innerHTML = `
+          <div class="empty-state">
+            Non è stato possibile caricare i distributori ora.<br/>
+            <div class="inline-actions" style="justify-content:center; margin-top:10px;">
+              <button class="btn btn-secondary btn-sm" id="btn-retry-fuel">↻ Riprova</button>
+              <a class="btn btn-primary btn-sm" href="https://carburanti.mise.gov.it/ospzSearch/zona" target="_blank" rel="noopener noreferrer">Apri Osservaprezzi MIMIT ↗</a>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-retry-fuel')?.addEventListener('click', () => {
+          loadFuelPrices(lat, lon, radiusKm, true);
+        });
+      }
+
+      function renderFuelList(hasPrices) {
+        const badge = document.getElementById('badge-fuel');
+        const body = document.getElementById('body-fuel');
+
+        if (hasPrices) {
+          const targetFuel = state.selectedFuel.toLowerCase();
+          const onlySelf = state.fuelOnlySelf;
+          const ranked = [];
+
+          for (const st of state.fuelStationsLocal) {
+            const matching = st.fuels.filter(f => {
+              const nameMatch = f.type.toLowerCase().includes(targetFuel);
+              const selfMatch = onlySelf ? f.isSelf : true;
+              return nameMatch && selfMatch;
+            });
+            if (!matching.length) continue;
+            matching.sort((a, b) => a.price - b.price);
+            ranked.push({ ...st, best: matching[0] });
+          }
+
+          ranked.sort((a, b) => a.best.price - b.best.price || a.dist - b.dist);
+
+          if (!ranked.length) {
+            badge.className = 'chain-badge warn';
+            badge.textContent = '0 risultati';
+            body.innerHTML = `<div class="empty-state">Nessun prezzo trovato per <strong>${escHTML(state.selectedFuel)}</strong> con questi filtri entro ${state.radiusKm} km.</div>`;
+            return;
+          }
+
+          badge.className = 'chain-badge ok';
+          badge.textContent = `Da ${ranked[0].best.price.toFixed(3)} €`;
+
+          body.innerHTML = `
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:2px;">
+              Dati ufficiali <strong>MIMIT Open Data</strong> • Ordinati dal più economico (${ranked.length} impianti entro ${state.radiusKm} km)
+            </div>
+            ${ranked.slice(0, 15).map((st, idx) => `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-title">
+                    <span>${idx === 0 ? '🏆 ' : ''}${escHTML(st.brand)}</span>
+                    <span class="dist-badge">${formatDist(st.dist)}</span>
+                  </div>
+                  <div class="item-sub">${escHTML(st.name)}${st.address ? ' • ' + escHTML(st.address) : ''}</div>
+                  <div class="item-sub" style="font-size:11px; margin-top:2px;">Agg. ${escHTML(st.best.date || 'oggi')}</div>
+                  <div class="inline-actions">
+                    <a class="btn btn-secondary btn-sm" href="${mapsLink(st.lat, st.lon, st.brand + ' ' + st.name)}" target="_blank" rel="noopener noreferrer">🧭 Naviga</a>
+                  </div>
+                </div>
+                <div class="fuel-price-badge">
+                  <div class="fuel-price">${st.best.price.toFixed(3)}€</div>
+                  <div class="fuel-mode">${st.best.isSelf ? 'Self' : 'Servito'} • ${escHTML(st.best.type)}</div>
+                </div>
+              </div>
+            `).join('')}
+          `;
+        } else {
+          badge.className = 'chain-badge warn';
+          badge.textContent = `${state.fuelStationsLocal.length} stazioni`;
+          body.innerHTML = `
+            <div class="alert-box severity-med" style="margin-bottom:4px;">
+              <strong style="font-size:12.5px;">ℹ️ Prezzi live MIMIT temporaneamente bloccati dal proxy</strong>
+              <span style="font-size:12px; color:var(--text-muted);">Mostro i distributori più vicini entro ${state.radiusKm} km da OpenStreetMap. Puoi aprire subito il portale ufficiale MIMIT:</span>
+              <div class="inline-actions">
+                <a class="btn btn-primary btn-sm" href="https://carburanti.mise.gov.it/ospzSearch/zona" target="_blank" rel="noopener noreferrer">⛽ Apri Osservaprezzi MIMIT ↗</a>
+              </div>
+            </div>
+            ${state.fuelStationsLocal.slice(0, 12).map(st => `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-title">
+                    <span>⛽ ${escHTML(st.name)}</span>
+                    <span class="dist-badge">${formatDist(st.dist)}</span>
+                  </div>
+                  <div class="item-sub">${escHTML(st.brand)} • ${escHTML(st.address)}${st.hours ? ' • 🕒 ' + escHTML(st.hours) : ''}</div>
+                </div>
+                <a class="btn btn-secondary btn-sm" href="${mapsLink(st.lat, st.lon, st.name)}" target="_blank" rel="noopener noreferrer">🧭 Vai</a>
+              </div>
+            `).join('')}
+          `;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         CATENA 3: LUOGHI DI INTERESSE (20 KM) — WIKIPEDIA GEOSEARCH + OVERPASS
+      ----------------------------------------------------------------------- */
+      async function loadPointsOfInterest(lat, lon, radiusKm) {
+        const badge = document.getElementById('badge-poi');
+        const body = document.getElementById('body-poi');
+        badge.className = 'chain-badge';
+        badge.textContent = 'Ricerca...';
+        body.innerHTML = `<div class="empty-state">⏳ Cerco musei, monumenti e luoghi di interesse entro ${radiusKm} km...</div>`;
+
+        const results = [];
+        const seenNames = new Set();
+
+        // A) Wikipedia Italia Geosearch (CORS nativo, max 10 km API limit)
+        try {
+          const wikiR = Math.min(radiusKm * 1000, 10000);
+          const wUrl = `https://it.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${lat}|${lon}&ggsradius=${wikiR}&ggslimit=25&prop=coordinates|pageimages|extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=2&piprop=thumbnail&pithumbsize=160&format=json&origin=*`;
+          const res = await fetchWithTimeout(wUrl, {}, 10000);
+          if (res.ok) {
+            const data = await res.json();
+            const pages = Object.values(data.query?.pages || {});
+            for (const p of pages) {
+              const c = p.coordinates?.[0];
+              if (!c || !p.title) continue;
+              const dist = haversineKm(lat, lon, c.lat, c.lon);
+              seenNames.add(p.title.toLowerCase());
+              results.push({
+                name: p.title,
+                cat: 'wiki',
+                catLabel: '📖 Wikipedia',
+                desc: (p.extract || '').slice(0, 160),
+                thumb: p.thumbnail?.source || '',
+                url: p.fullurl || '',
+                lat: c.lat,
+                lon: c.lon,
+                dist
+              });
+            }
+          }
+        } catch {}
+
+        // B) OpenStreetMap Overpass fino a radiusKm (bounding box veloce)
+        try {
+          const b = bboxAround(lat, lon, Math.min(radiusKm, 20));
+          const q = `[out:json][timeout:14];(
+            node["tourism"~"^(attraction|museum|viewpoint|gallery|theme_park|zoo)$"]["name"](${b.s},${b.w},${b.n},${b.e});
+            way["tourism"~"^(attraction|museum|viewpoint|gallery|theme_park|zoo)$"]["name"](${b.s},${b.w},${b.n},${b.e});
+            node["historic"~"^(castle|monument|ruins|archaeological_site|fort|palace)$"]["name"](${b.s},${b.w},${b.n},${b.e});
+            way["historic"~"^(castle|monument|ruins|archaeological_site|fort|palace)$"]["name"](${b.s},${b.w},${b.n},${b.e});
+          );out center 50;`;
+          const data = await fetchOverpass(q);
+          for (const el of (data.elements || [])) {
+            const t = el.tags || {};
+            if (!t.name || seenNames.has(t.name.toLowerCase())) continue;
+            const eLat = el.lat ?? el.center?.lat;
+            const eLon = el.lon ?? el.center?.lon;
+            if (!eLat || !eLon) continue;
+            const dist = haversineKm(lat, lon, eLat, eLon);
+            if (dist > radiusKm) continue;
+            seenNames.add(t.name.toLowerCase());
+
+            let cat = 'culture', catLabel = '🏛️ Attrazione';
+            if (t.historic) { cat = 'historic'; catLabel = '🏰 Storico'; }
+            else if (t.tourism === 'viewpoint' || t.tourism === 'zoo') { cat = 'nature'; catLabel = '🌿 Panorama/Natura'; }
+            else if (t.tourism === 'museum' || t.tourism === 'gallery') { cat = 'culture'; catLabel = '🖼️ Museo/Arte'; }
+
+            results.push({
+              name: t.name,
+              cat,
+              catLabel,
+              desc: t.description || t['addr:city'] || '',
+              thumb: '',
+              url: t.website || '',
+              lat: eLat,
+              lon: eLon,
+              dist
+            });
+          }
+        } catch {}
+
+        results.sort((a, b) => a.dist - b.dist);
+        state.pois = results;
+        renderPOIs();
+      }
+
+      function renderPOIs() {
+        const badge = document.getElementById('badge-poi');
+        const body = document.getElementById('body-poi');
+        const list = state.poiFilter === 'all'
+          ? state.pois
+          : state.pois.filter(p => p.cat === state.poiFilter);
+
+        badge.className = state.pois.length ? 'chain-badge ok' : 'chain-badge warn';
+        badge.textContent = `${state.pois.length} luoghi`;
+
+        if (!list.length) {
+          body.innerHTML = `<div class="empty-state">Nessun luogo trovato per questa categoria nel raggio di ${state.radiusKm} km.</div>`;
+          return;
+        }
+
+        body.innerHTML = list.slice(0, 20).map(p => `
+          <div class="item-row" style="align-items:flex-start;">
+            ${p.thumb ? `<img class="poi-thumb" src="${escHTML(p.thumb)}" alt="" loading="lazy" />` : ''}
+            <div class="item-info">
+              <div class="item-title">
+                <span>${escHTML(p.name)}</span>
+                <span class="dist-badge">${formatDist(p.dist)}</span>
+              </div>
+              <div class="item-sub" style="color:var(--accent); font-size:11.5px; margin-bottom:2px;">${escHTML(p.catLabel)}</div>
+              ${p.desc ? `<div class="item-sub">${escHTML(p.desc)}</div>` : ''}
+              <div class="inline-actions">
+                <a class="btn btn-secondary btn-sm" href="${mapsLink(p.lat, p.lon, p.name)}" target="_blank" rel="noopener noreferrer">🧭 Naviga</a>
+                ${p.url ? `<a class="btn btn-secondary btn-sm" href="${escHTML(p.url)}" target="_blank" rel="noopener noreferrer">Info ↗</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* -----------------------------------------------------------------------
+         CATENA 4: EDIFICI UTILI NELLE VICINANZE (OVERPASS API)
+      ----------------------------------------------------------------------- */
+      function classifyBuilding(tags) {
+        if (tags.amenity === 'hospital' || tags.amenity === 'clinic') return { cat: 'health', icon: '🏥', label: tags.amenity === 'hospital' ? 'Ospedale' : 'Clinica / Ambulatorio' };
+        if (tags.amenity === 'pharmacy') return { cat: 'pharmacy', icon: '💊', label: 'Farmacia' };
+        if (tags.amenity === 'police') return { cat: 'emergency', icon: '🚓', label: 'Forze dell\'Ordine' };
+        if (tags.amenity === 'fire_station') return { cat: 'emergency', icon: '🚒', label: 'Vigili del Fuoco' };
+        if (tags.amenity === 'post_office') return { cat: 'public', icon: '📮', label: 'Ufficio Postale' };
+        if (tags.amenity === 'townhall') return { cat: 'public', icon: '🏛️', label: 'Comune / Municipio' };
+        if (tags.amenity === 'bank' || tags.amenity === 'atm') return { cat: 'bank', icon: '🏧', label: tags.amenity === 'bank' ? 'Banca' : 'Bancomat ATM' };
+        if (tags.railway === 'station' || tags.amenity === 'bus_station') return { cat: 'transport', icon: '🚉', label: tags.railway === 'station' ? 'Stazione Ferroviaria' : 'Autostazione' };
+        if (tags.shop === 'supermarket') return { cat: 'shop', icon: '🛒', label: 'Supermercato' };
+        if (tags.amenity === 'charging_station') return { cat: 'ev', icon: '⚡', label: 'Colonnina Ricarica EV' };
+        return { cat: 'other', icon: '🏢', label: 'Servizio' };
+      }
+
+      async function fetchNominatimBuildingsFallback(lat, lon, radiusKm) {
+        const b = bboxAround(lat, lon, Math.min(radiusKm, 12));
+        const queries = [
+          { q: 'ospedale', cat: 'health', icon: '🏥', label: 'Ospedale' },
+          { q: 'farmacia', cat: 'pharmacy', icon: '💊', label: 'Farmacia' },
+          { q: 'ufficio postale', cat: 'public', icon: '📮', label: 'Ufficio Postale' },
+          { q: 'supermercato', cat: 'shop', icon: '🛒', label: 'Supermercato' },
+          { q: 'stazione', cat: 'transport', icon: '🚉', label: 'Stazione' }
+        ];
+        const results = [];
+        const seen = new Set();
+
+        for (const item of queries) {
+          try {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&bounded=1&accept-language=it&viewbox=${b.w},${b.n},${b.e},${b.s}&q=${encodeURIComponent(item.q)}`;
+            const res = await fetchWithTimeout(url, {}, 8000);
+            if (res.ok) {
+              const data = await res.json();
+              for (const p of (Array.isArray(data) ? data : [])) {
+                const eLat = parseFloat(p.lat);
+                const eLon = parseFloat(p.lon);
+                if (Number.isNaN(eLat) || Number.isNaN(eLon)) continue;
+                const dist = haversineKm(lat, lon, eLat, eLon);
+                if (dist > radiusKm) continue;
+                const name = p.name || p.display_name.split(',')[0] || item.label;
+                const key = `${item.cat}-${name.toLowerCase()}-${Math.round(eLat * 500)}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const addr = p.address || {};
+                results.push({
+                  name,
+                  cat: item.cat,
+                  icon: item.icon,
+                  label: item.label,
+                  address: [addr.road, addr.house_number, addr.city || addr.town || addr.village].filter(Boolean).join(' '),
+                  hours: '',
+                  phone: '',
+                  lat: eLat,
+                  lon: eLon,
+                  dist
+                });
+              }
+            }
+          } catch {}
+          await new Promise(r => setTimeout(r, 350));
+        }
+        return results;
+      }
+
+      async function loadUsefulBuildings(lat, lon, radiusKm) {
+        const badge = document.getElementById('badge-buildings');
+        const body = document.getElementById('body-buildings');
+        badge.className = 'chain-badge';
+        badge.textContent = 'Ricerca...';
+        body.innerHTML = `<div class="empty-state">⏳ Ricerca ospedali, farmacie, emergenze, poste e servizi vicini...</div>`;
+
+        let parsed = [];
+        try {
+          // Prima ricerca veloce con bounding box (3.5 km), espansa a 12 km se area rurale
+          let searchKm = Math.min(radiusKm, 3.5);
+          let elements = await queryBuildingsOverpass(lat, lon, searchKm);
+          if (elements.length < 8 && radiusKm > 4) {
+            searchKm = Math.min(radiusKm, 12);
+            elements = await queryBuildingsOverpass(lat, lon, searchKm);
+          }
+
+          const seen = new Set();
+          for (const el of elements) {
+            const t = el.tags || {};
+            const eLat = el.lat ?? el.center?.lat;
+            const eLon = el.lon ?? el.center?.lon;
+            if (!eLat || !eLon) continue;
+            const dist = haversineKm(lat, lon, eLat, eLon);
+            if (dist > radiusKm) continue;
+            const cls = classifyBuilding(t);
+            const name = t.name || t.operator || t.brand || cls.label;
+            const key = `${cls.cat}-${name.toLowerCase()}-${Math.round(eLat * 500)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            parsed.push({
+              name,
+              cat: cls.cat,
+              icon: cls.icon,
+              label: cls.label,
+              address: [t['addr:street'], t['addr:housenumber'], t['addr:city']].filter(Boolean).join(' '),
+              hours: t.opening_hours || '',
+              phone: t.phone || t['contact:phone'] || '',
+              lat: eLat,
+              lon: eLon,
+              dist
+            });
+          }
+        } catch {}
+
+        // Fallback garantito via Nominatim se tutti i mirror Overpass non rispondono
+        if (!parsed.length) {
+          body.innerHTML = `<div class="empty-state">⏳ Mirror Overpass occupati, attivo ricerca alternativa OpenStreetMap...</div>`;
+          try {
+            parsed = await fetchNominatimBuildingsFallback(lat, lon, radiusKm);
+          } catch {}
+        }
+
+        if (parsed.length) {
+          parsed.sort((a, b) => a.dist - b.dist);
+          state.buildings = parsed;
+          renderBuildings();
+        } else {
+          state.buildings = [];
+          badge.className = 'chain-badge warn';
+          badge.textContent = 'Errore';
+          body.innerHTML = `
+            <div class="empty-state">
+              Impossibile interrogare OpenStreetMap al momento.<br/>
+              <button class="btn btn-secondary btn-sm" id="btn-retry-buildings" style="margin-top:10px;">↻ Riprova</button>
+            </div>
+          `;
+          document.getElementById('btn-retry-buildings')?.addEventListener('click', () => {
+            loadUsefulBuildings(lat, lon, radiusKm);
+          });
+        }
+      }
+
+      async function queryBuildingsOverpass(lat, lon, radiusKm) {
+        const b = bboxAround(lat, lon, radiusKm);
+        const q = `[out:json][timeout:14];(
+          node["amenity"~"^(hospital|clinic|pharmacy|police|fire_station|post_office|townhall|bank|atm|bus_station|charging_station)$"](${b.s},${b.w},${b.n},${b.e});
+          way["amenity"~"^(hospital|clinic|pharmacy|police|fire_station|post_office|townhall|bank|atm|bus_station|charging_station)$"](${b.s},${b.w},${b.n},${b.e});
+          node["railway"="station"](${b.s},${b.w},${b.n},${b.e});
+          way["railway"="station"](${b.s},${b.w},${b.n},${b.e});
+          node["shop"="supermarket"](${b.s},${b.w},${b.n},${b.e});
+          way["shop"="supermarket"](${b.s},${b.w},${b.n},${b.e});
+        );out center 100;`;
+        const data = await fetchOverpass(q);
+        return data.elements || [];
+      }
+
+      function renderBuildings() {
+        const badge = document.getElementById('badge-buildings');
+        const body = document.getElementById('body-buildings');
+        const list = state.buildingFilter === 'all'
+          ? state.buildings
+          : state.buildings.filter(b => b.cat === state.buildingFilter);
+
+        badge.className = state.buildings.length ? 'chain-badge ok' : 'chain-badge warn';
+        badge.textContent = `${state.buildings.length} vicini`;
+
+        if (!list.length) {
+          body.innerHTML = `<div class="empty-state">Nessun edificio trovato per questa categoria nelle vicinanze.</div>`;
+          return;
+        }
+
+        body.innerHTML = list.slice(0, 25).map(b => `
+          <div class="item-row">
+            <div class="item-info">
+              <div class="item-title">
+                <span>${b.icon} ${escHTML(b.name)}</span>
+                <span class="dist-badge">${formatDist(b.dist)}</span>
+              </div>
+              <div class="item-sub">
+                ${escHTML(b.label)}${b.address ? ' • ' + escHTML(b.address) : ''}${b.hours ? ' • 🕒 ' + escHTML(b.hours) : ''}
+              </div>
+              <div class="inline-actions">
+                <a class="btn btn-secondary btn-sm" href="${mapsLink(b.lat, b.lon, b.name)}" target="_blank" rel="noopener noreferrer">🧭 Indicazioni</a>
+                ${b.phone ? `<a class="btn btn-secondary btn-sm" href="tel:${escHTML(b.phone.replace(/\s+/g, ''))}">📞 Chiama</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      /* =======================================================================
+         8. MODALI & EVENTI UI
+      ======================================================================= */
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function bindEvents() {
+        // Navigazione bottom bar
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.dataset.view));
+        });
+
+        // Tema
+        document.getElementById('btn-theme').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        // Refresh globale contestuale
+        document.getElementById('btn-refresh').addEventListener('click', () => {
+          if (state.activeView === 'local' && state.location) {
+            runLocalServicesChain();
+            showToast('Aggiornamento servizi locali...');
+          } else {
+            loadAllNews();
+          }
+        });
+
+        // Ricerca notizie
+        document.getElementById('news-search').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderNewsList();
+        });
+
+        // FAB + (Aggiungi sito)
+        document.getElementById('btn-fab-add').addEventListener('click', () => {
+          renderSourcesModal();
+          openModal('modal-sources');
+        });
+
+        // Salva nuova fonte
+        document.getElementById('btn-save-source').addEventListener('click', () => {
+          const urlInput = document.getElementById('add-source-url');
+          const nameInput = document.getElementById('add-source-name');
+          const norm = normalizeSourceUrl(urlInput.value);
+          if (!norm) {
+            showToast('Inserisci un sito o un link RSS valido');
+            return;
+          }
+          const name = nameInput.value.trim() || norm.domain;
+          if (state.sources.some(s => s.url === norm.url)) {
+            showToast('Questa fonte è già presente');
+            return;
+          }
+          state.sources.unshift({
+            id: 'src-' + Date.now(),
+            name,
+            url: norm.url,
+            enabled: true
+          });
+          saveJSON(STORAGE_KEYS.SOURCES, state.sources);
+          urlInput.value = '';
+          nameInput.value = '';
+          renderSourcesModal();
+          showToast(norm.isAutoSite
+            ? `Sito ${name} aggiunto via ricerca notizie!`
+            : `Feed ${name} aggiunto!`);
+          loadAllNews();
+        });
+
+        // Salva nuovo argomento personalizzato
+        document.getElementById('btn-save-topic').addEventListener('click', () => {
+          const inp = document.getElementById('new-topic-input');
+          const label = inp.value.trim();
+          if (!label) return;
+          const id = 'custom-' + label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          if (!state.topics.some(t => t.id === id)) {
+            state.topics.push({
+              id,
+              label,
+              keywords: label.toLowerCase().split(/\s+/).filter(Boolean),
+              custom: true
+            });
+            saveJSON(STORAGE_KEYS.TOPICS, state.topics);
+          }
+          state.activeTopic = id;
+          inp.value = '';
+          closeModal('modal-topic');
+          renderTopicChips();
+          renderNewsList();
+          showToast(`Cerco notizie su "${label}"...`);
+          loadAllNews(label);
+        });
+
+        document.getElementById('new-topic-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') document.getElementById('btn-save-topic').click();
+        });
+
+        // Chiusura modali
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bd => {
+          bd.addEventListener('click', (e) => {
+            if (e.target === bd) bd.classList.remove('open');
+          });
+        });
+
+        // Controlli Mappa
+        document.getElementById('btn-close-drawer').addEventListener('click', () => {
+          document.getElementById('map-drawer').classList.remove('open');
+        });
+        document.getElementById('btn-map-style').addEventListener('click', () => {
+          state.mapProviderIdx = (state.mapProviderIdx + 1) % MAP_TILE_PROVIDERS.length;
+          updateMapTiles();
+          const p = MAP_TILE_PROVIDERS[state.mapProviderIdx];
+          showToast(`Mappa: ${p.label}`);
+        });
+        document.getElementById('btn-map-italy').addEventListener('click', () => {
+          if (state.mapInstance) state.mapInstance.flyTo([42.2, 12.6], 6, { duration: 0.7 });
+        });
+        document.getElementById('btn-map-world').addEventListener('click', () => {
+          if (state.mapInstance) state.mapInstance.flyTo([26, 14], 2, { duration: 0.7 });
+        });
+        document.querySelectorAll('#map-filter-chips .chip').forEach(c => {
+          c.addEventListener('click', () => {
+            document.querySelectorAll('#map-filter-chips .chip').forEach(x => x.classList.remove('active'));
+            c.classList.add('active');
+            state.mapRegion = c.dataset.region;
+            renderWorldMapMarkers();
+          });
+        });
+
+        // Controlli Locale
+        document.getElementById('btn-gps').addEventListener('click', geolocateUser);
+        document.getElementById('btn-loc-search').addEventListener('click', searchManualLocation);
+        document.getElementById('loc-manual-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') searchManualLocation();
+        });
+
+        document.querySelectorAll('#radius-pills .radius-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            state.radiusKm = Number(pill.dataset.km);
+            saveJSON(STORAGE_KEYS.RADIUS, state.radiusKm);
+            updateLocationUI();
+            if (state.location) runLocalServicesChain();
+          });
+        });
+
+        // Jump chips servizi a catena
+        document.querySelectorAll('#local-jump-chips .chip').forEach(ch => {
+          ch.addEventListener('click', () => {
+            document.querySelectorAll('#local-jump-chips .chip').forEach(x => x.classList.remove('active'));
+            ch.classList.add('active');
+            const target = document.getElementById(ch.dataset.target);
+            if (target) {
+              target.classList.remove('collapsed');
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+
+        // Apri/chiudi card a catena
+        document.querySelectorAll('[data-toggle]').forEach(head => {
+          head.addEventListener('click', () => {
+            const card = document.getElementById(head.dataset.toggle);
+            if (card) card.classList.toggle('collapsed');
+          });
+        });
+
+        // Filtri carburante
+        document.querySelectorAll('#fuel-type-chips .chip').forEach(c => {
+          c.addEventListener('click', () => {
+            document.querySelectorAll('#fuel-type-chips .chip').forEach(x => x.classList.remove('active'));
+            c.classList.add('active');
+            state.selectedFuel = c.dataset.fuel;
+            if (state.fuelStationsLocal.length) {
+              renderFuelList(state.fuelHasPrices);
+            }
+          });
+        });
+
+        document.getElementById('fuel-only-self').addEventListener('change', (e) => {
+          state.fuelOnlySelf = e.target.checked;
+          if (state.fuelStationsLocal.length) {
+            renderFuelList(state.fuelHasPrices);
+          }
+        });
+
+        document.getElementById('btn-reload-fuel').addEventListener('click', () => {
+          if (!state.location) {
+            showToast('Imposta prima una posizione');
+            return;
+          }
+          loadFuelPrices(state.location.lat, state.location.lon, state.radiusKm, true);
+        });
+
+        // Filtri POI
+        document.querySelectorAll('#poi-filter-chips .chip').forEach(c => {
+          c.addEventListener('click', () => {
+            document.querySelectorAll('#poi-filter-chips .chip').forEach(x => x.classList.remove('active'));
+            c.classList.add('active');
+            state.poiFilter = c.dataset.poi;
+            renderPOIs();
+          });
+        });
+
+        // Filtri Edifici Utili
+        document.querySelectorAll('#building-filter-chips .chip').forEach(c => {
+          c.addEventListener('click', () => {
+            document.querySelectorAll('#building-filter-chips .chip').forEach(x => x.classList.remove('active'));
+            c.classList.add('active');
+            state.buildingFilter = c.dataset.cat;
+            renderBuildings();
+          });
+        });
+      }
+
+      /* =======================================================================
+         9. SPLASH SCREEN & AVVIO APP
+      ======================================================================= */
+      function initSplashScreen() {
+        const splash = document.getElementById('splash-screen');
+        if (!splash) return;
+        let dismissed = false;
+        const dismiss = () => {
+          if (dismissed) return;
+          dismissed = true;
+          splash.classList.add('hide');
+          setTimeout(() => {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 600);
+        };
+        splash.addEventListener('click', dismiss);
+        setTimeout(dismiss, 2100);
+      }
+
+      function init() {
+        initSplashScreen();
+        initTheme();
+        bindEvents();
+        renderTopicChips();
+        renderNewsList();
+        updateLocationUI();
+        loadAllNews();
+        if (state.location) {
+          runLocalServicesChain();
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
